@@ -37,9 +37,7 @@ class ControllerView(activity: Activity, private val input: Input, private val c
     private val pressed = arrayOfNulls<Control>(POINTER_IDS)
     private val counterBox = RectF()
 
-    val windowOpen get() = layout.set == KeySets.WINDOW
     val panelOpen get() = panels?.open == true
-    var onSetShown by layout::onSwitch
     var onKeyboard: () -> Unit = {}
     var onEditorDone: (() -> Unit)? = null
 
@@ -55,7 +53,7 @@ class ControllerView(activity: Activity, private val input: Input, private val c
             val out = layout.keyOut ?: return
             out.press(codes)
             out.release(codes)
-            // Esc closes what Factorio had open.
+            // Esc closes what the game had open.
             if (!codes.contentEquals(ESC)) return
             layout.closeDrawer()
             layout.switchTo(KeySets.GAME)

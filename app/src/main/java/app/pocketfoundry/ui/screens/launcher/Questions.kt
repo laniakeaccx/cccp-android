@@ -13,21 +13,18 @@ import app.pocketfoundry.core.game.BetaFailure
 import app.pocketfoundry.core.game.GameImport
 import app.pocketfoundry.core.game.MemoryNeed
 import app.pocketfoundry.core.game.Session
-import app.pocketfoundry.core.logs.GameResults
-import app.pocketfoundry.core.logs.Reports
 import app.pocketfoundry.core.runtime.DebugEnv
 import app.pocketfoundry.core.saves.OldApp
 import app.pocketfoundry.core.system.Settings
 import app.pocketfoundry.core.system.Settings.Consent
 import app.pocketfoundry.core.system.Settings.SpriteQuality
 import app.pocketfoundry.ui.kit.Arrow
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.Tone
 import app.pocketfoundry.ui.kit.add
 import app.pocketfoundry.ui.kit.button
 import app.pocketfoundry.ui.kit.label
-import app.pocketfoundry.ui.kit.link
 import app.pocketfoundry.ui.kit.message
 import app.pocketfoundry.ui.kit.row
 import app.pocketfoundry.ui.kit.stack
@@ -39,44 +36,11 @@ class FirstRunQuestions(private val launcher: LauncherActivity) {
     private val host = launcher.host
 
     fun askNext() {
-        val unsent = if (settings.shareResults == Consent.ON) null else GameResults.unsentEnding(launcher)
         if (GameImport.installedVersion(launcher) != null && settings.driverDownloads == Consent.ASK) askDriverDownloads()
-        else if (unsent != null) offerUnsentGame(unsent)
-        else if (settings.played && settings.shareResults == Consent.ASK) askShareResults()
         else offerOldSaves()
     }
 
-    private fun offerUnsentGame(ending: String) {
-        val send = button(launcher, "Send", Tone.GREEN) {
-            GameResults.sendUnsent(launcher)
-            host.close()
-        }
-        host.show("Help fix this", 480, "No", send, onBack = { GameResults.declineUnsent(launcher) }) {
-            message(ending, "Send this game's result and logs so a next version can fix it? Only this game: your " +
-                "phone's model, GPU and driver, the game's settings and how it ended, with its logs. No saves, nothing " +
-                "that names you.", link(launcher, "Privacy", Reports.PRIVACY))
-        }
-    }
-
-    // F-Droid asks that anything that sends data is off until the player says yes, and saying no is as easy.
-    private fun askShareResults() {
-        val share = button(launcher, "Share", Tone.GREEN) {
-            settings.shareResults = Consent.ON
-            host.close()
-        }
-        host.show("Help Pocket Foundry", 480, "No thanks", share, onBack = { settings.shareResults = Consent.OFF }) {
-            message("Share how your games run?", "After each game: your phone's model, GPU and driver, the game's " +
-                "settings, its FPS and how it ended, with the logs if it didn't end well. While a game runs, every 5 " +
-                "minutes, that it's still running. No saves, nothing that names you. " +
-                "It helps pick the right driver for every phone, and a phone that plays goes on pocketfoundry.dev's " +
-                "list.", link(launcher, "Privacy", Reports.PRIVACY))
-        }
-    }
-
-    /**
-     * F-Droid asks before code from elsewhere, and saying no is as easy as yes: drivers come from
-     * pocket-foundry-drivers, outside its checks.
-     */
+    /** Drivers come from the pocket-foundry-drivers GitHub releases. */
     fun askDriverDownloads() {
         val download = button(launcher, "Download", Tone.GREEN, Arrow.RIGHT) {
             host.close()
@@ -87,12 +51,12 @@ class FirstRunQuestions(private val launcher: LauncherActivity) {
             launcher.refresh()
         }) {
             message("Connect to the internet to download more drivers?",
-                    "From pocket-foundry-drivers on GitHub. They skip F-Droid's checks.")
+                    "From the pocket-foundry-drivers GitHub releases.")
         }
     }
 
-    // 0.9 is a new app to Android. Only 0.8.18 hands its folder over; in Android's folder picker both apps' folders
-    // are called Pocket Foundry.
+    // Only Pocket Foundry 0.8.18 hands its folder over; in Android's folder picker both apps' folders are called
+    // Pocket Foundry.
     private fun offerOldSaves() {
         if (settings.oldSavesBrought || !OldApp.installed(launcher)) return
         val sends = OldApp.sends(launcher)
@@ -102,8 +66,8 @@ class FirstRunQuestions(private val launcher: LauncherActivity) {
                 .putExtra(DocumentsContract.EXTRA_INITIAL_URI, OldApp.folder))
         }
         host.show("Your saves from before 0.9", 460, "Not now", bring) {
-            message("Bring the old Pocket Foundry's saves, mods and config here?",
-                    if (sends) "Factorio needs importing once more." else "In Android's menu, pick Pocket Foundry, " +
+            message("Bring the old app's saves and settings here?",
+                    if (sends) "The game needs importing once more." else "In Android's menu, pick this app, " +
                         "then Use this folder and Allow. Updating the old app to 0.8.18 first skips this.")
         }
     }
@@ -146,7 +110,7 @@ class MemoryWarningDialog(private val launcher: LauncherActivity, private val sa
             else -> "Closing other apps frees memory."
         }
         host.show("Short of memory", 560, "Back", *listOfNotNull(start, low).toTypedArray()) {
-            message("${have}Factorio needs about ${megabytes(check.neededMb)}.", "$why $help")
+            message("${have}Cortex Command needs about ${megabytes(check.neededMb)}.", "$why $help")
         }
     }
 
@@ -191,15 +155,15 @@ class ChangesDialog(private val launcher: LauncherActivity, private val change: 
                     add(line("Sprite quality", change.before.sprites.label, change.after.sprites.label))
             }, top = 10)
             if (driverChanged && !Settings(launcher).graphicsChosen)
-                add(label(launcher, "Resolution and graphics follow the new driver's speed test.", 13f, Factorio.FAINT), top = 8)
-            add(label(launcher, "Keep it, or put back what you had.", 13f, Factorio.MUTED), top = 8)
+                add(label(launcher, "Resolution and graphics follow the new driver's speed test.", 13f, Cccp.FAINT), top = 8)
+            add(label(launcher, "Keep it, or put back what you had.", 13f, Cccp.MUTED), top = 8)
         }
     }
 
     private fun line(what: String, from: String, to: String) = row(launcher) {
         add(label(launcher, what, 15f, weight = 600), width = NAME_DP)
-        add(label(launcher, from, 15f, Factorio.MUTED))
-        add(label(launcher, "  ->  ", 15f, Factorio.FAINT))
+        add(label(launcher, from, 15f, Cccp.MUTED))
+        add(label(launcher, "  ->  ", 15f, Cccp.FAINT))
         add(label(launcher, to, 15f))
     }
 
@@ -218,7 +182,7 @@ class SteamControllerDialog(private val launcher: LauncherActivity) {
         }
         launcher.host.show("Steam Controller", 520, "Not now", allow) {
             message("Android connects the Steam Controller as a mouse and a keyboard, so games can't see it as a controller.",
-                    "Pocket Foundry can talk to it over Bluetooth instead, with Android's permission to connect to nearby " +
+                    "The launcher can talk to it over Bluetooth instead, with Android's permission to connect to nearby " +
                     "devices. Outside the game it stays a mouse and a keyboard.")
         }
     }

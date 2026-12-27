@@ -41,7 +41,7 @@ class GameEndingTest {
         assertEquals(null, GameEnding.quitLoading(Stage.PLAYING, 600))
     }
 
-    @Test fun `Factorio's own last error says why it stopped by itself, and the headless build gets the import's words`() {
+    @Test fun `the game's own last error says why it stopped by itself, and the headless build gets the import's words`() {
         val mods = """
                0.053 System info: [CPU: arm64, 8 cores, RAM: 7438 MB]
                0.066 Error ModManager.cpp:1786: Failed to load mod "alien-biomes":
@@ -49,7 +49,7 @@ class GameEndingTest {
                3.302 Goodbye
             X Error:  GLXBadCurrentWindow
         """.trimIndent()
-        assertEquals("Factorio stopped: Duplicate mod elevated-rails.", GameEnding.gameError(mods))
+        assertEquals("Cortex Command stopped: Duplicate mod elevated-rails.", GameEnding.gameError(mods))
         assertEquals(GameImport.HEADLESS, GameEnding.gameError(
             "Error: This is a headless executable, cannot start in graphical mode (use --start-server).\n"))
         assertNull(GameEnding.gameError("   0.000 Factorio 2.1.24\n   3.302 Goodbye\n"))
@@ -138,16 +138,16 @@ class GameEndingTest {
         assertEquals("Turnip crashed in the game.", GameEnding.describe(verdict.ending, "Turnip"))
     }
 
-    @Test fun `Factorio stopping by itself is the game's doing, not the driver's`() {
+    @Test fun `the game stopping by itself is the game's doing, not the driver's`() {
         val verdict = GameEnding.verdict("turnip", played(1), SpriteQuality.HIGH) {
             "   0.152 Error Util.cpp:81: Duplicate mod elevated-rails.\n"
         }
         assertEquals(Outcome.STOPPED, verdict.outcome)
         assertNull(verdict.ending.failure)
         assertNull(GameEnding.cause(verdict.ending, "Turnip"))
-        assertEquals("Factorio stopped: Duplicate mod elevated-rails.", GameEnding.describe(verdict.ending, "Turnip"))
+        assertEquals("Cortex Command stopped: Duplicate mod elevated-rails.", GameEnding.describe(verdict.ending, "Turnip"))
         val unknown = GameEnding.verdict("turnip", played(1), SpriteQuality.HIGH) { "" }
-        assertEquals("Factorio stopped unexpectedly (1).", GameEnding.describe(unknown.ending, "Turnip"))
+        assertEquals("Cortex Command stopped unexpectedly (1).", GameEnding.describe(unknown.ending, "Turnip"))
     }
 
     @Test fun `a test program's ending isn't kept against the driver`() {

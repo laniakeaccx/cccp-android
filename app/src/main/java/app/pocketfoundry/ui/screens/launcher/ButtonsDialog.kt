@@ -7,7 +7,7 @@ import app.pocketfoundry.LauncherActivity
 import app.pocketfoundry.core.controller.ButtonMap
 import app.pocketfoundry.core.controller.PadTarget
 import app.pocketfoundry.ui.kit.FButton
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.SMALL_HEIGHT
 import app.pocketfoundry.ui.kit.Tone
@@ -31,7 +31,7 @@ class ButtonsDialog(private val launcher: LauncherActivity, private val device: 
             refresh()
         }
         launcher.host.show("Controller buttons", DIALOG_DP, "Close", reset,
-                           titleEnd = label(launcher, device.name, 15f, Factorio.MUTED), onDismiss = ::stopCapture) {
+                           titleEnd = label(launcher, device.name, 15f, Cccp.MUTED), onDismiss = ::stopCapture) {
             add(stack(launcher, Frame.DEEP, padding = 10, gap = 6) {
                 for (targets in PadTarget.entries.chunked(COLUMNS)) {
                     add(row(launcher) {

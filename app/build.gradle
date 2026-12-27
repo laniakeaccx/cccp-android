@@ -9,7 +9,7 @@ android {
     ndkVersion = termuxX11NdkVersion
 
     defaultConfig {
-        applicationId = 'dev.pocketfoundry'
+        applicationId = System.getenv('CCCP_APP_ID') ?: 'dev.cortexcommand'
         minSdk = 29
         targetSdk = 34
         versionCode = project.versionCode.toInteger()

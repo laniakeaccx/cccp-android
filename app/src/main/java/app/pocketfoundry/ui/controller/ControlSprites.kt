@@ -75,6 +75,8 @@ object ControlSprites {
     }
 
     fun get(context: Context, frame: Float, ready: () -> Unit): SpriteSet? {
+        // CCCP: the pad is drawn procedurally in the game's skin language, never from Xbox sprites.
+        return null
         this.ready = ready
         if (frame <= 0f) return loaded
         val scale = scaleFor(frame)
@@ -180,7 +182,9 @@ object ControlSprites {
                 source.recycle()
             }
         }
-        val bitmap = sized.copy(Bitmap.Config.HARDWARE, false)?.also { sized.recycle() } ?: sized
+        val mutable = if (sized.isMutable) sized else sized.copy(Bitmap.Config.ARGB_8888, true).also { sized.recycle() }
+        recolor(mutable)
+        val bitmap = mutable.copy(Bitmap.Config.HARDWARE, false)?.also { mutable.recycle() } ?: mutable
         val ratio = w.toFloat() / sourceW
         return Sprite(
             bitmap, kept.size, w, h,

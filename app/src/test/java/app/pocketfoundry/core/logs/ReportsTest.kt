@@ -29,7 +29,7 @@ class ReportsTest {
     }
 
     @Test fun `longer logs keep the phone's lines and every log's last lines, a short log whole, within the link`() {
-        val phone = "── phone ──\nPOCO X7 · Android 16 · Mali-G615 MC2 · Phone's OpenGL ES · Pocket Foundry 0.9.7\n"
+        val phone = "── phone ──\nPOCO X7 · Android 16 · Mali-G615 MC2 · Phone's OpenGL ES · Cortex Command 0.9.7\n"
         val game = "── game.log ──\n" + (1..400).joinToString("\n") { "%8.3f Info something happened %d".format(it / 10.0, it) }
         val wm = "\n── wm.log ──\nwm started\nwm stopped"
         val screen = "\n── screen.log ──\n" + (1..120).joinToString("\n") { "12:00:%02d Driver step %d".format(it % 60, it) }
@@ -58,7 +58,7 @@ class ReportsTest {
         val file = File.createTempFile("log", ".txt").apply { deleteOnExit() }
         val excerpt = Reports.Excerpt({ file }, last = 3, first = 2)
         file.writeText((1..500).joinToString("\n") { "line $it" })
-        assertEquals("line 1\nline 2\n… 495 lines: Report sends them all …\nline 498\nline 499\nline 500", excerpt.of(file))
+        assertEquals("line 1\nline 2\n… 495 lines: Logs -> Copy has them all …\nline 498\nline 499\nline 500", excerpt.of(file))
         file.writeText((1..5).joinToString("\n") { "line $it" })
         assertEquals((1..5).joinToString("\n") { "line $it" }, excerpt.of(file))
         file.writeText("")

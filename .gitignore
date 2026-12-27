@@ -1,3 +1,8 @@
+# Game checkout and build output
+/cccp/
+/out/
+/cccp-android-game.tar.xz
+
 # Never commit game files: each user imports their own copy.
 /factorio*/
 *.tar.xz
@@ -7,6 +12,7 @@
 
 # Build output
 .gradle/
+.kotlin/
 build/
 local.properties
 *.apk

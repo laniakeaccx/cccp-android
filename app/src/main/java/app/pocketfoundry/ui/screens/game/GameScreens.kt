@@ -2,7 +2,6 @@ package app.pocketfoundry.ui.screens.game
 
 import app.pocketfoundry.ui.controller.KeyNames
 import app.pocketfoundry.ui.controller.KeyOut
-import app.pocketfoundry.ui.controller.KeySets
 import app.pocketfoundry.core.controller.Input
 import android.app.Activity
 import android.app.Application
@@ -23,7 +22,6 @@ import app.pocketfoundry.core.system.Settings
 import app.pocketfoundry.ui.controller.ControllerView
 import app.pocketfoundry.core.controller.Gamepads
 import app.pocketfoundry.core.controller.InputBridge
-import app.pocketfoundry.core.controller.InputUse
 import app.pocketfoundry.core.controller.SteamController
 import app.pocketfoundry.core.controller.keyboardConnected
 import app.pocketfoundry.core.logs.ScreenLog
@@ -177,16 +175,9 @@ private class GameScreen(activity: MainActivity) {
                 else activity.lorieView.sendKeyEvent(0, code, down)
             }
             view.keyOut = keys
-            // In a window filling the screen, a tooltip of what the cursor was on stays, and the overlay covers the
-            // window's title.
-            gestures.parkAfterTap = { view.windowOpen }
-            view.onSetShown = {
-                overlay.aside = it == KeySets.WINDOW
-                if (it == KeySets.WINDOW) gestures.parkCursor()
-            }
         }
         // A real keyboard's keys reach X before the window.
-        takeKeysFirst(activity) { event -> InputUse.key(event); pads.key(event) }
+        takeKeysFirst(activity) { event -> pads.key(event) }
         activity.window.callback = InputRouter(activity.window.callback, view, gestures, pads::key, pads::motion, launcher,
                                                panelOpen = { view.panelOpen }, closePanel = view::closePanel,
                                                onGameTouch = ::keyboardAfterTouch,

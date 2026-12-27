@@ -38,7 +38,7 @@ object GameEnding {
     fun gameError(log: String): String? {
         if (HEADLESS in log) return GameImport.HEADLESS
         val error = ERROR.findAll(log).lastOrNull()?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return "Factorio stopped: ${if (error.length > ERROR_LENGTH) error.take(ERROR_LENGTH) + "…" else error}"
+        return "Cortex Command stopped: ${if (error.length > ERROR_LENGTH) error.take(ERROR_LENGTH) + "…" else error}"
     }
 
     /**
@@ -104,7 +104,7 @@ object GameEnding {
     fun describe(ending: Ending, driverName: String): String? {
         ending.closedBy?.let { return it }
         val cause = cause(ending, driverName)
-            ?: return ending.gameError ?: ending.exit?.let { "Factorio stopped unexpectedly (${it.status})." }
+            ?: return ending.gameError ?: ending.exit?.let { "Cortex Command stopped unexpectedly (${it.status})." }
         return ending.spritesLoweredTo?.let { spritesLowered(cause, it) } ?: cause
     }
 

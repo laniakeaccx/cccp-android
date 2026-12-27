@@ -77,11 +77,11 @@ internal class GameLogWatch(private val startedAt: Long) {
             Stop.LOST_GPU -> ScreenLog.add("the graphics driver lost the GPU: game stopped")
             Stop.CRASHED -> {
                 CrashFrames.log(game, log)
-                ScreenLog.add("Factorio crashed: game stopped")
+                ScreenLog.add("Cortex Command crashed: game stopped")
             }
             Stop.QUIT_HUNG -> {
                 val waiting = waits(game.pid).let { if (it.isEmpty()) "" else " (its threads waiting in $it)" }
-                ScreenLog.add("Factorio quit but hadn't exited ${QUIT_HANG_MS / 1000} s later$waiting: game stopped")
+                ScreenLog.add("Cortex Command quit but hadn't exited ${QUIT_HANG_MS / 1000} s later$waiting: game stopped")
             }
         }
         game.kill()
@@ -146,7 +146,7 @@ internal object CrashFrames {
         }
         val maps = File("/proc/${game.pid}/maps").readOrEmpty()
         val frames = frames(text, maps)
-        if (frames.isNotEmpty()) ScreenLog.add("Factorio crashed in: " + frames.joinToString(" · "))
+        if (frames.isNotEmpty()) ScreenLog.add("Cortex Command crashed in: " + frames.joinToString(" · "))
     }
 
     fun frames(log: String, maps: String): List<String> {

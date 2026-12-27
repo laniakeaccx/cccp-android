@@ -29,11 +29,9 @@ import app.pocketfoundry.core.game.Session
 import app.pocketfoundry.core.logs.ScreenLog
 import app.pocketfoundry.core.runtime.Runtime
 import app.pocketfoundry.core.saves.OldApp
-import app.pocketfoundry.core.system.GITHUB
 import app.pocketfoundry.core.system.Paths
 import app.pocketfoundry.core.system.Settings
 import app.pocketfoundry.core.system.background
-import app.pocketfoundry.core.system.isStock
 import app.pocketfoundry.ui.screens.game.GameScreens
 import app.pocketfoundry.ui.screens.launcher.BetaFailedDialog
 import app.pocketfoundry.ui.screens.launcher.SteamControllerDialog
@@ -46,21 +44,16 @@ import app.pocketfoundry.ui.screens.launcher.SettingsScreen
 import app.pocketfoundry.ui.screens.launcher.WelcomeScreen
 import app.pocketfoundry.ui.screens.layout.LayoutActivity
 import app.pocketfoundry.ui.stage.Stage
-import app.pocketfoundry.ui.kit.Arrow
 import app.pocketfoundry.ui.kit.DialogHost
 import app.pocketfoundry.ui.kit.Dropdown
 import app.pocketfoundry.ui.kit.FullScreenActivity
 import app.pocketfoundry.ui.kit.MATCH
 import app.pocketfoundry.ui.kit.MaxWidth
 import app.pocketfoundry.ui.kit.Progress
-import app.pocketfoundry.ui.kit.Tone
 import app.pocketfoundry.ui.kit.WRAP
 import app.pocketfoundry.ui.kit.add
-import app.pocketfoundry.ui.kit.button
 import app.pocketfoundry.ui.kit.label
-import app.pocketfoundry.ui.kit.message
 import app.pocketfoundry.ui.kit.onBack
-import app.pocketfoundry.ui.kit.openLink
 import app.pocketfoundry.ui.kit.padForCutout
 import app.pocketfoundry.ui.kit.panel
 import app.pocketfoundry.ui.kit.shown
@@ -130,17 +123,6 @@ class LauncherActivity : FullScreenActivity() {
             add(overlay)
         })
         onBack(::back)
-        if (!checked) checkBuild()
-    }
-
-    private fun checkBuild() {
-        checked = true
-        if (isStock) return
-        val github = button(this, "GitHub", Tone.GREEN, Arrow.RIGHT) { openLink(GITHUB) }
-        host.show("Modified copy", 460, "Continue", github) {
-            message("This isn't the official Pocket Foundry", "Someone changed it, and their code runs with your saves and " +
-                    "factorio.com login. The real one is free on GitHub.")
-        }
     }
 
     override fun onStart() {
@@ -338,7 +320,7 @@ class LauncherActivity : FullScreenActivity() {
 
     private fun bringOldSaves(tree: Uri) {
         if (!OldApp.isOldAppsFolder(tree)) {
-            error = "That folder isn't the old Pocket Foundry's: try the other Pocket Foundry in the menu."
+            error = "That folder isn't the old app's: try the other app in the menu."
             refresh()
             return
         }
@@ -349,7 +331,7 @@ class LauncherActivity : FullScreenActivity() {
             it.onSuccess { files ->
                 settings.oldSavesBrought = true
                 host.show("Your saves are here", 420, "OK") {
-                    add(label(this@LauncherActivity, "${if (files == 1) "1 file" else "$files files"} from the old Pocket Foundry.", 16f, weight = 600))
+                    add(label(this@LauncherActivity, "${if (files == 1) "1 file" else "$files files"} from the old app.", 16f, weight = 600))
                 }
             }.onFailure { e -> error = "Couldn't bring the saves: ${e.message}" }
             refresh()
@@ -387,7 +369,7 @@ class LauncherActivity : FullScreenActivity() {
         }) { result ->
             busy = null
             loading = false
-            result.onFailure { error = it.message ?: "Factorio didn't start. See Logs."; ScreenLog.add("didn't start: $it") }
+            result.onFailure { error = it.message ?: "Cortex Command didn't start. See Logs."; ScreenLog.add("didn't start: $it") }
             refresh()
             if (result.isSuccess) showGame()
         }
@@ -413,8 +395,7 @@ class LauncherActivity : FullScreenActivity() {
     }
 
     private companion object {
-        const val SETTINGS_WIDTH = 660
-        var checked = false
+        const val SETTINGS_WIDTH = 720
         var started = false
         val DOWNLOADS: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")
     }

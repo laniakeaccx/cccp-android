@@ -26,7 +26,7 @@ open class FullScreenActivity(private val scaled: Boolean = true) : ComponentAct
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         if (scaled) applyOverrideConfiguration(Configuration().apply {
-            fontScale = 0f   // the default, 1, would override the player's font size
+            fontScale = 1f   // text sizes are snapped to the pixel font's grid instead
             densityDpi = (base.resources.configuration.densityDpi * UI_SCALE).roundToInt()
         })
     }

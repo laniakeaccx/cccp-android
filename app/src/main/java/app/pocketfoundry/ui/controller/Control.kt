@@ -1,5 +1,6 @@
 package app.pocketfoundry.ui.controller
 
+import kotlin.math.abs
 import app.pocketfoundry.core.controller.DpadDir
 import app.pocketfoundry.core.controller.VirtualPad
 import app.pocketfoundry.core.controller.VirtualPad.Source.SCREEN
@@ -240,8 +241,13 @@ class Control(
         return state and changed != 0
     }
 
-    private fun aim(touchX: Float, touchY: Float, layout: PadLayout) =
-        setDpad(DpadDir.aim(touchX - layout.cx(this), touchY - layout.cy(this), layout.radius(this), DPAD_DEAD_ZONE))
+    // Four ways only: a diagonal presses two directions, and the game's menus then jump the wrong way.
+    private fun aim(touchX: Float, touchY: Float, layout: PadLayout): Boolean {
+        val dx = touchX - layout.cx(this)
+        val dy = touchY - layout.cy(this)
+        val across = abs(dx) >= abs(dy)
+        return setDpad(DpadDir.aim(if (across) dx else 0f, if (across) 0f else dy, layout.radius(this), DPAD_DEAD_ZONE))
+    }
 
     private fun setDpad(state: Int): Boolean {
         val pressed = VirtualPad.dpad(SCREEN, dpad, state)

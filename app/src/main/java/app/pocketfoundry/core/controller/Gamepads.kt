@@ -21,7 +21,6 @@ class Gamepads(private val context: Context, private val onHome: () -> Unit,
     private val buttons = ButtonMap(context)
     private var inUse = false
     private var hat = 0
-    private var moving: InputDevice? = null
 
     init {
         input.registerInputDeviceListener(this, mainHandler)
@@ -44,14 +43,14 @@ class Gamepads(private val context: Context, private val onHome: () -> Unit,
                 else -> false
             }
             if (event.repeatCount == 0 && !analog) {
-                if (down) used(device)
+                if (down) inHand()
                 VirtualPad.axis(GAMEPAD, trigger, if (down) VirtualPad.AXIS_MAX else 0)
             }
             return true
         }
         if (target.button == null) return false
         if (event.repeatCount > 0) return true
-        if (down) used(device)
+        if (down) inHand()
         press(target, down)
         return true
     }
@@ -65,7 +64,6 @@ class Gamepads(private val context: Context, private val onHome: () -> Unit,
         if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.actionMasked != MotionEvent.ACTION_MOVE) return false
         val device = event.device?.takeIf(::isGamepad) ?: return false
         val rightStickOnZ = device.getMotionRange(MotionEvent.AXIS_Z) != null
-        moving = device
         tilt(PadAxis.LEFT_X, event.getAxisValue(MotionEvent.AXIS_X))
         tilt(PadAxis.LEFT_Y, event.getAxisValue(MotionEvent.AXIS_Y))
         tilt(PadAxis.RIGHT_X, event.getAxisValue(if (rightStickOnZ) MotionEvent.AXIS_Z else MotionEvent.AXIS_RX))
@@ -99,11 +97,6 @@ class Gamepads(private val context: Context, private val onHome: () -> Unit,
         onInUse(false)
     }
 
-    private fun used(device: InputDevice) {
-        InputUse.count(InputUse.With.GAMEPAD, device)
-        inHand()
-    }
-
     private fun inHand() {
         if (inUse) return
         inUse = true
@@ -111,7 +104,7 @@ class Gamepads(private val context: Context, private val onHome: () -> Unit,
     }
 
     private fun tilt(axis: PadAxis, value: Float) {
-        if (abs(value) > 0.5f) moving?.let { InputUse.saw(it); inHand() }
+        if (abs(value) > 0.5f) inHand()
         VirtualPad.axis(GAMEPAD, axis, value)
     }
 
@@ -121,7 +114,7 @@ class Gamepads(private val context: Context, private val onHome: () -> Unit,
         for (dir in DpadDir.ALL) {
             if (changed and dir.bit == 0) continue
             val down = bits and dir.bit != 0
-            if (down) used(device)
+            if (down) inHand()
             buttons.target(device.descriptor, dir.keyCode)?.let { press(it, down) }
         }
     }

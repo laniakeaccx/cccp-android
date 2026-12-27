@@ -18,8 +18,8 @@ import android.graphics.drawable.LayerDrawable
 import android.text.SpannableStringBuilder
 import android.text.InputType
 import android.text.TextUtils
+import android.util.TypedValue
 import android.text.Spanned
-import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
@@ -35,8 +35,8 @@ import kotlin.math.roundToInt
 const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
-const val BUTTON_HEIGHT = 44
-const val SMALL_HEIGHT = 34
+const val BUTTON_HEIGHT = 34
+const val SMALL_HEIGHT = 26
 
 var View.shown: Boolean
     get() = visibility == View.VISIBLE
@@ -50,9 +50,9 @@ abstract class PlainDrawable : Drawable() {
 }
 
 enum class Frame(val fill: Int, val sprites: (GuiSheet) -> NineSlice) {
-    PANEL(Factorio.PANEL, GuiSheet::frame),
-    DEEP(Factorio.INSET_DARK, GuiSheet::deepFrame),
-    SHALLOW(Factorio.INSET_LIGHT, GuiSheet::shallowFrame),
+    PANEL(Cccp.PANEL, GuiSheet::frame),
+    DEEP(Cccp.INSET_DARK, GuiSheet::deepFrame),
+    SHALLOW(Cccp.INSET_LIGHT, GuiSheet::shallowFrame),
 }
 
 private const val FRAME_BORDER = 4
@@ -62,7 +62,7 @@ private class FramedDrawable(context: Context, private val frame: Frame) : Plain
     private val corner = context.dp(GuiSheet.CORNER)
     private val border = context.dp(FRAME_BORDER.toFloat())
     private val depth = context.dp(6f)
-    private val sprite = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val sprite = Paint()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val whole = RectF()
     private val inner = RectF()
@@ -78,7 +78,7 @@ private class FramedDrawable(context: Context, private val frame: Frame) : Plain
         val sheet = GuiSprites.get(app)
         if (sheet != null) return frame.sprites(sheet).draw(canvas, whole, corner, sprite)
         paint.shader = null
-        paint.color = Factorio.FRAME
+        paint.color = Cccp.FRAME
         canvas.drawRect(bounds, paint)
         paint.color = frame.fill
         canvas.drawRect(inner, paint)
@@ -92,7 +92,7 @@ private class FramedDrawable(context: Context, private val frame: Frame) : Plain
     }
 }
 
-private const val HINT = 0xFF8A8580.toInt()
+private const val HINT = 0xFF8A92B0.toInt()
 
 private fun Context.px(dp: Int) = if (dp > 0) dpi(dp) else dp
 
@@ -182,18 +182,18 @@ fun panel(context: Context, title: CharSequence, build: LinearLayout.() -> Unit 
 fun LinearLayout.message(headline: CharSequence, body: CharSequence?, vararg extra: View) =
     add(stack(context, Frame.SHALLOW, padding = 12, gap = 6) {
         add(label(context, headline, 16f, weight = 600))
-        if (body != null) add(label(context, body, 14f, Factorio.MUTED))
+        if (body != null) add(label(context, body, 14f, Cccp.MUTED))
         for (view in extra) add(view)
     })
 
 fun buttonBar(context: Context, back: CharSequence, onBack: () -> Unit, vararg actions: View) = row(context) {
-    add(button(context, back, Tone.RED, Arrow.LEFT, onClick = onBack), height = BUTTON_HEIGHT)
+    add(button(context, back, Tone.RED, onClick = onBack), height = BUTTON_HEIGHT)
     spacer()
     actions.forEachIndexed { i, action -> add(action, height = BUTTON_HEIGHT, start = if (i > 0) 4 else 0) }
 }
 
 fun groove(context: Context) = View(context).apply {
-    background = LayerDrawable(arrayOf(0x10FFFFFF.toDrawable(), Factorio.FRAME.toDrawable())).apply {
+    background = LayerDrawable(arrayOf(0x10FFFFFF.toDrawable(), Cccp.FRAME.toDrawable())).apply {
         setLayerInsetBottom(1, context.dpi(1))
     }
 }
@@ -207,24 +207,24 @@ private class BarView(context: Context) : View(context) {
         val w = width.toFloat()
         val h = height.toFloat()
         val edge = context.dp(3f)
-        paint.color = 0xFF141314.toInt()
+        paint.color = 0xFF0C1427.toInt()
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.color = 0xE6000000.toInt()
         canvas.drawRect(0f, 0f, w, context.dp(2f), paint)
         val x = w * fraction
         if (x <= 0) return
-        paint.color = Factorio.BAR
+        paint.color = Cccp.BAR
         canvas.drawRect(0f, 0f, x, h, paint)
-        paint.color = 0xFFF9CF91.toInt()
+        paint.color = 0xFFFFFF9E.toInt()
         canvas.drawRect(0f, 0f, x, edge, paint)
-        paint.color = 0xFF7A4A10.toInt()
+        paint.color = 0xFF48280A.toInt()
         canvas.drawRect(0f, h - edge, x, h, paint)
     }
 }
 
 class Progress(context: Context) {
     val text = label(context, "", 15f).capped(1)
-    private val percent = label(context, "0%", 18f, Factorio.HEADING, 600)
+    private val percent = label(context, "0%", 18f, Cccp.HEADING, 600)
     private val bar = BarView(context)
 
     val view = stack(context, Frame.DEEP, padding = 12, gap = 10) {
@@ -242,19 +242,20 @@ class Progress(context: Context) {
     }
 }
 
-fun label(context: Context, text: CharSequence = "", size: Float = 15f, color: Int = Factorio.TEXT, weight: Int = 400) =
+fun label(context: Context, text: CharSequence = "", size: Float = 15f, color: Int = Cccp.TEXT, weight: Int = 400) =
     TextView(context).apply {
         this.text = text
-        textSize = size
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, Cccp.snap(context, size))
         setTextColor(color)
-        typeface = Factorio.font(context, weight)
+        typeface = Cccp.font(context, weight)
         includeFontPadding = false
+        Cccp.shade(this)
     }
 
 fun textField(context: Context, hint: CharSequence? = null, size: Float = 14f, lines: Int = 1) = EditText(context).apply {
     this.hint = hint
     textSize = size
-    setTextColor(Factorio.TEXT)
+    setTextColor(Cccp.TEXT)
     setHintTextColor(HINT)
     background = null
     pad(horizontal = 8, vertical = 6)
@@ -270,33 +271,33 @@ fun textField(context: Context, hint: CharSequence? = null, size: Float = 14f, l
     imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
 }
 
-fun heading(context: Context, text: CharSequence, size: Float = 22f) = label(context, text, size, Factorio.HEADING, 600)
+fun heading(context: Context, text: CharSequence, size: Float = 22f) = label(context, text, size, Cccp.HEADING, 600)
 
 fun <T : TextView> T.capped(lines: Int): T = apply {
     maxLines = lines
     ellipsize = TextUtils.TruncateAt.END
 }
 
-fun statusLine(context: Context, text: CharSequence = "") = label(context, text, 14f, Factorio.MUTED).capped(2)
+fun statusLine(context: Context, text: CharSequence = "") = label(context, text, 14f, Cccp.MUTED).capped(2)
 
 fun TextView.say(text: CharSequence, error: Boolean = false) {
     this.text = text
-    setTextColor(if (error) Factorio.ERROR else Factorio.MUTED)
+    setTextColor(if (error) Cccp.ERROR else Cccp.MUTED)
     shown = true
 }
 
-fun link(context: Context, text: CharSequence, url: String, size: Float = 14f) = label(context, text, size, Factorio.LINK).apply {
+fun link(context: Context, text: CharSequence, url: String, size: Float = 14f) = label(context, text, size, Cccp.LINK).apply {
     paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
-    setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(Tone.GREY.glow, Factorio.LINK)))
+    setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()), intArrayOf(Tone.GREY.glow, Cccp.LINK)))
     setOnClickListener { context.openLink(url) }
 }
 
-fun withNote(text: CharSequence, note: CharSequence, color: Int = Factorio.NOTE_ON_GREY, sizeSp: Int = 13, gap: String = "  "): CharSequence =
+/** The note is in the same face and size, told apart by colour: a size of its own didn't follow the screen's scale. */
+fun withNote(text: CharSequence, note: CharSequence, color: Int = Cccp.FAINT, gap: String = "  "): CharSequence =
     SpannableStringBuilder(text).apply {
         val start = length
         append(gap).append(note)
         setSpan(ForegroundColorSpan(color), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        setSpan(AbsoluteSizeSpan(sizeSp, true), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
 fun scrollPane(content: View) = ScrollView(content.context).apply {
@@ -311,7 +312,7 @@ fun ScrollView.keepScrollBar() {
     setPadding(paddingLeft, paddingTop, context.dpi(10), paddingBottom)
     scrollBarSize = context.dpi(4)
     verticalScrollbarThumbDrawable = GradientDrawable().apply {
-        setColor(Factorio.FAINT)
+        setColor(Cccp.FAINT)
         cornerRadius = context.dpi(2).toFloat()
     }
 }

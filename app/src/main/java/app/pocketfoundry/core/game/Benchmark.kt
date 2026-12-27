@@ -52,6 +52,6 @@ object Benchmark {
     private fun why(log: File): String {
         val lines = runCatching { log.readLines() }.getOrDefault(emptyList())
         return lines.lastOrNull { "Error" in it || "error" in it }?.substringAfter("Error")?.trim(' ', ':')
-            ?.let { "Factorio couldn't run it: $it" } ?: "Factorio gave no timings. See Logs."
+            ?.let { "Cortex Command couldn't run it: $it" } ?: "Cortex Command gave no timings. See Logs."
     }
 }

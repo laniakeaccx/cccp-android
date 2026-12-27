@@ -51,7 +51,12 @@ class Paths(val files: File, nativeLibs: File) {
     val astcCache = File(files.parentFile, "cache/astc")
 
     val game = File(files, "game")
-    val gameBinary = File(game, "bin/arm64/factorio")
+    val gameBinary = File(game, "bin/CortexCommand")
+    /** Libraries the game brings that the runtime lacks (tbb, minizip, libpng, FMOD). */
+    val gameLib = File(game, "lib")
+    val gameDataFolder = File(game, "Data")
+    /** Cortex Command reads Data/, Mods/ and Userdata/ (and writes its logs) relative to its working directory. */
+    val gameWork = File(files, "cccp")
     val gameReadData = File(game, "data")
     val gameInfo = File(gameReadData, "base/info.json")
     val baseGraphics = File(gameReadData, "base/graphics")

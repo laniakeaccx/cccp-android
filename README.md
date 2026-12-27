@@ -1,79 +1,94 @@
-# Pocket Foundry
+# Cortex Command для Android
 
-[![Release](https://img.shields.io/github/v/release/JulioFerrero/pocket-foundry)](https://github.com/JulioFerrero/pocket-foundry/releases/latest)
-[![F-Droid](https://img.shields.io/f-droid/v/dev.pocketfoundry)](https://f-droid.org/packages/dev.pocketfoundry/)
-[![Downloads](https://img.shields.io/github/downloads/JulioFerrero/pocket-foundry/total)](https://github.com/JulioFerrero/pocket-foundry/releases)
-[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)](#getting-started)
-[![License](https://img.shields.io/github/license/JulioFerrero/pocket-foundry)](LICENSE)
-[![Website](https://img.shields.io/badge/website-pocketfoundry.dev-1f6feb)](https://pocketfoundry.dev)
-[![StandWithUkraine](https://raw.githubusercontent.com/vshymanskyy/StandWithUkraine/main/badges/StandWithUkraine.svg)](https://github.com/vshymanskyy/StandWithUkraine/blob/main/docs/README.md)
+Неофициальный порт [Cortex Command Community Project](https://github.com/cortex-command-community/Cortex-Command-Community-Project)
+на Android (aarch64). Приложение — основанный на [Pocket Foundry](https://github.com/JulioFerrero/pocket-foundry) 0.9.7
+лаунчер под GPL-3.0; игра собирается из исходников CCCP под glibc и запускается в glibc-рантайме из релизного APK
+Pocket Foundry. Проверяется на Google Pixel 7 (Mali-G710).
 
-**Play your own copy of Factorio on Android.** The official Linux ARM64 build runs on the phone itself: no
-emulation, no streaming, no game files in the app.
+Проект не связан с авторами Cortex Command и Pocket Foundry. Исходники игры и сторонних компонентов распространяются
+под их собственными лицензиями.
 
-| | |
+## Состояние
+
+| Что | Как |
 |---|---|
-| ![Welcome: Pocket Foundry's blueprint](fastlane/metadata/android/en-US/images/phoneScreenshots/7-welcome.jpg) | ![Importing: the blueprint built as the import goes](fastlane/metadata/android/en-US/images/phoneScreenshots/3-importing.jpg) |
-| ![Home over a factory drawn from your own copy](fastlane/metadata/android/en-US/images/phoneScreenshots/2-home.jpg) | ![Playing with the on-screen controller](fastlane/metadata/android/en-US/images/phoneScreenshots/1-playing.jpg) |
+| Phone's Vulkan | работает, используйте его |
+| Phone's OpenGL ES (MobileGlues) | **чёрный экран** при идущей игре и звуке, причина не найдена |
+| Экранный геймпад | два стика, огонь на LT, круговое меню на RT, крестовина на 4 направления |
+| Касания в меню игры | покупка, инвентарь, выбор объектов: тап в режиме геймпада (на телефоне ещё не проверено) |
 
-## Getting started
+## Сборка
 
-1. Install Pocket Foundry from [F-Droid](https://f-droid.org/packages/dev.pocketfoundry/) or with
-   [Obtainium](https://github.com/ImranR98/Obtainium), which both bring each new version, or the APK from
-   [Releases](https://github.com/JulioFerrero/pocket-foundry/releases).
+Нужно на ПК: Docker и binfmt для arm64 (Arch: `qemu-user-static qemu-user-static-binfmt`), git, curl, unzip,
+GNU patch, Python 3, JDK 17+, Android SDK (`ANDROID_HOME` или `sdk.dir` в `local.properties`). В пути к проекту не
+должно быть пробелов.
 
-   <a href="https://f-droid.org/packages/dev.pocketfoundry/"><img src="docs/badges/f-droid.png" alt="Get it on F-Droid" width="161" height="48"></a>
-   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.pocketfoundry%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FJulioFerrero%2Fpocket-foundry%22%2C%22author%22%3A%22JulioFerrero%22%2C%22name%22%3A%22Pocket%20Foundry%22%7D"><img src="docs/badges/obtainium.png" alt="Get it on Obtainium" width="161" height="48"></a>
+```sh
+./game/build.sh          # игра: клонирует CCCP на закреплённом коммите в cccp/, результат в out/cccp/
+./game/package-game.sh   # out/cccp -> cccp-android-game.tar.xz
+./build-apk.sh           # приложение: app/build/outputs/apk/debug/app-debug.apk
+```
 
-2. Buy Factorio and download the **Linux (arm64) .tar.xz** from [factorio.com/download](https://factorio.com/download):
-   the game, not the headless server.
-3. Open Pocket Foundry, tap **Import Factorio** and pick the file.
-4. **Continue** your newest save or open the **Main menu**.
+Под qemu первая сборка игры долгая. Повторная пересобирает только изменённое, `CLEAN=1 ./game/build.sh` начинает с
+нуля. `NO_AUDIO_SHIM=1 ./game/build.sh` собирает без звукового плагина.
 
-Needs Android 10 or later. Pocket Foundry doesn't check for updates itself: F-Droid or Obtainium does. F-Droid builds
-each release from the source a few days after GitHub, the betas aside, and publishes the same APK, so you can move
-between them without reinstalling. Coming from 0.8? 0.9 is a new app: remove the old Pocket Foundry in Obtainium and
-add it again.
+`build-apk.sh` сам подтягивает `third_party/termux-x11` с патчами из `third_party/patches/`, скачивает и проверяет
+SHA-256 релизный APK Pocket Foundry 0.9.7, забирает из него glibc-рантайм и драйверы, переводит их на `dev.cortexcommand`
+и собирает APK. Другой id приложения можно задать через `CCCP_APP_ID` (ровно 17 символов).
 
-Releases, on GitHub and on F-Droid, are signed with the certificate whose SHA-256 is
-`0e301617d64bc294bcc2d1dbee71a8c83f8fcc7b7c3616edc26e9b2e89c7e35f`.
+## Установка
 
-## Phones
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb push cccp-android-game.tar.xz /sdcard/Download/
+```
 
-172 phones play so far, and half of them have a Mali GPU. Pocket Foundry picks the driver for the phone's
-GPU by itself. If it doesn't start, the next game uses the next one.
+В приложении: **Settings → Import game**, выбрать архив. Перед повторным импортом или удалением приложения
+сохраните копию `Userdata` через кнопку **Files**.
 
-| GPU | Found in | Plays on | Runs with |
-|---|---|---|---|
-| Mali | MediaTek, Google Tensor, older Exynos | 86 phones, G52 to G925 | The phone's own Vulkan or OpenGL ES, or a community PanVK |
-| Adreno 6xx and newer | Snapdragon | 76 phones, 610 to 850 | Turnip, or Freedreno |
-| Xclipse | Exynos (Galaxy S24, S25, A56) | 5 phones | RADV for Xclipse |
-| PowerVR | Pixel 10, 11 | Pixel 10 Pro, Pixel 10 Pro XL, Pixel 11 | The phone's own Vulkan or OpenGL ES |
-| Adreno 5xx and older | Older Snapdragon | Not tested yet | The phone's own driver, then the CPU |
+После изменений в `game/patches/` нужны `./game/build.sh`, `./game/package-game.sh` и новый импорт. После изменений в
+`app/` — только `./build-apk.sh`.
 
-**Loads, but slow?** It may be on the CPU, where the game ends up when no GPU driver starts, not even Phone's OpenGL ES.
-**Settings -> Driver** shows which one is in use and how the last game with each went.
-[Phones and drivers](docs/phones.md) has every phone, its driver and FPS.
+## Управление
 
-## More
+| Кнопка | Действие |
+|---|---|
+| Левый стик | движение, прыжок вверх, присед вниз |
+| Правый стик | прицел |
+| LT | огонь / использовать; полуавтоматы стреляют раз за нажатие |
+| RT | круговое меню |
+| X | прицельный режим, в меню также подтверждение |
 
-- [Playing](docs/playing.md): controls, controllers, settings, saves and game files
-- [Phones and drivers](docs/phones.md)
-- [Building and how it works](docs/building.md)
+Огонь переносится на LT сам, только если стоит раскладка по умолчанию (R. Trigger / L. Trigger). Свою раскладку
+игра сохраняет; менять её в **Settings → Input**.
 
-Something wrong, or it works on your phone? Tap Report on the Logs screen to send the logs privately, or
-[open an issue](https://github.com/JulioFerrero/pocket-foundry/issues) with what the Logs screen shows (its Copy button
-takes it all). Nothing leaves the phone on its own: reports go only when you tap Send, and the game results Pocket
-Foundry asks to share after your first game only once you say yes ([what they hold](docs/playing.md#settings),
-[privacy](https://pocketfoundry.dev/privacy/)).
+## Что где
 
-## Licence
+| Путь | Зачем |
+|---|---|
+| `app/`, `gradle/`, `build.gradle`, `settings.gradle`, `gradlew` | Android-приложение |
+| `game/Dockerfile`, `game/build.sh`, `game/build-in-container.sh` | сборка игры в arm64 Debian 13, коммит CCCP закреплён в `game/build.sh` |
+| `game/package-game.sh` | упаковка `out/cccp` в `cccp-android-game.tar.xz` |
+| `game/patches/` | правки CCCP: aarch64, ввод Android, касания в меню, ожидание размера экрана |
+| `game/audio-shim/` | вывод FMOD через SDL |
+| `game/runtime-libs.txt` | библиотеки, которые уже есть в рантайме и не бандлятся в игру |
+| `tools/setup.sh` | инициализация Termux:X11 и применение патчей из `third_party/patches/` |
+| `tools/retarget-runtime.py` | замена id `dev.pocketfoundry` в рантайме на id приложения |
+| `tools/mkfont.py` | генерация TTF-шрифтов лаунчера из PNG-шрифтов CCCP |
+| `runtime/`, `third_party/` | исходники рантайма (glibc, Mesa, SDL, MobileGlues, Termux:X11) и патчи к ним |
+| `build-apk.sh` | сборка APK из этого репозитория |
+| `.github/ISSUE_TEMPLATE/1-bug.yml` | форма бага, которую открывает кнопка Report |
 
-GPL-3.0-only, as Termux:X11 is. Also bundled: glibc (LGPL-2.1), Mesa (MIT), SDL (zlib), liblzma (0BSD),
-Titillium Web (OFL-1.1), Apache Commons Compress and AndroidX (Apache-2.0). The phone's own drivers load through
-[libhybris](https://github.com/taowen/libhybris) (Apache-2.0), whose Vulkan libraries (GPL-3.0) include
-[MaliBridge by ASEbrahim](https://github.com/ASEbrahim/MaliBridge), and older phones' drivers get Khronos's timeline
-semaphore layer from [Vulkan-ExtensionLayer](https://github.com/KhronosGroup/Vulkan-ExtensionLayer) (Apache-2.0).
+## Отчёты и данные
 
-Factorio is © Wube Software. Pocket Foundry isn't affiliated with Wube and includes none of its files; the game
-screenshots, the launcher's panels and buttons and the Home screen show art from the player's own copy.
+Приложение не отправляет логи и статистику на серверы Pocket Foundry. Кнопка **Logs → Report → GitHub** копирует
+логи в буфер обмена и открывает форму issue в этом репозитории. Список драйверов для `Settings → Driver` по-прежнему
+загружается из открытого каталога `pocket-foundry-drivers` на GitHub.
+
+## Если что-то не так
+
+- `setup.sh failed`, нет `third_party/patches`: выполните `git submodule update --init` и повторите `./build-apk.sh`.
+- Игра падает или чёрный экран: включите **Detailed logs**, соберите отчёт кнопкой **Copy** и приложите
+  `LogConsole.txt` (через **Files**).
+- Старый APK Pocket Foundry и это приложение используют разные ключи подписи, поэтому перед установкой удалите
+  исходный Pocket Foundry, если он установлен.

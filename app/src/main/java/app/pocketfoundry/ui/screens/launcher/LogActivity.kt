@@ -17,13 +17,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.net.toUri
-import app.pocketfoundry.core.drivers.Drivers
 import app.pocketfoundry.core.drivers.Gpu
 import app.pocketfoundry.core.game.GameEnding
 import app.pocketfoundry.core.game.Session
 import app.pocketfoundry.core.logs.Phone
 import app.pocketfoundry.core.logs.Reports
-import app.pocketfoundry.core.logs.ScreenLog
 import app.pocketfoundry.core.system.Paths
 import app.pocketfoundry.core.system.REPOSITORY
 import app.pocketfoundry.core.system.TAG
@@ -32,11 +30,10 @@ import app.pocketfoundry.core.system.background
 import app.pocketfoundry.core.system.mainHandler
 import app.pocketfoundry.ui.kit.DialogHost
 import app.pocketfoundry.ui.kit.FButton
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.FullScreenActivity
 import app.pocketfoundry.ui.kit.MATCH
-import app.pocketfoundry.ui.kit.Tone
 import app.pocketfoundry.ui.kit.add
 import app.pocketfoundry.ui.kit.browser
 import app.pocketfoundry.ui.kit.button
@@ -44,13 +41,11 @@ import app.pocketfoundry.ui.kit.buttonBar
 import app.pocketfoundry.ui.kit.copy
 import app.pocketfoundry.ui.kit.dpi
 import app.pocketfoundry.ui.kit.label
-import app.pocketfoundry.ui.kit.link
 import app.pocketfoundry.ui.kit.onBack
 import app.pocketfoundry.ui.kit.pad
 import app.pocketfoundry.ui.kit.padForCutout
 import app.pocketfoundry.ui.kit.panel
 import app.pocketfoundry.ui.kit.stack
-import app.pocketfoundry.ui.kit.textField
 import kotlin.concurrent.thread
 
 class LogActivity : FullScreenActivity() {
@@ -91,7 +86,7 @@ class LogActivity : FullScreenActivity() {
             add(buttonBar(context, "Back", ::finish, report, copy))
         }
         setContentView(FrameLayout(this).apply {
-            setBackgroundColor(Factorio.BODY)
+            setBackgroundColor(Cccp.BODY)
             padForCutout()
             add(panel, start = 24, top = 24, end = 24, bottom = 24)
         })
@@ -115,44 +110,13 @@ class LogActivity : FullScreenActivity() {
 
     private fun report() {
         load()
-        val what = textField(this, "What happened, in a few words", lines = 3).apply { setText(lastGame.orEmpty()) }
-        val contact = textField(this, "Email or GitHub name, if you'd like an answer (optional)")
-        val status = label(this, "", 13f, Factorio.MUTED)
         val github = button(this, "GitHub") {
             host.close()
             reportOnGitHub()
         }
-        lateinit var send: FButton
-        send = button(this, "Send", Tone.GREEN) {
-            send.isEnabled = false
-            status.text = "Sending…"
-            val played = ScreenLog.driver ?: Drivers.chosen(this)
-            val driver = Drivers.name(this, played)
-            val gpu = Gpu.name ?: "GPU unknown"
-            val ending = lastGame
-            val head = phone
-            val comment = what.text.toString().trim()
-            val reply = contact.text.toString().trim()
-            background("report", { Reports.send(this, driver, gpu, ending, comment, reply, head + Reports.whole(paths)) }) { sent ->
-                sent.onSuccess { id ->
-                    host.close()
-                    host.show("Report sent", 420, "Close") {
-                        add(label(context, "It's number ${id.take(8)}. If you also open an issue on GitHub, " +
-                                           "mention it there.", 15f))
-                    }
-                }.onFailure {
-                    status.text = "Couldn't send it: ${it.message}. Check the connection and try again."
-                    send.isEnabled = true
-                }
-            }
-        }
-        host.show("Send a report", 480, "Cancel", github, send) {
-            add(label(context, "Sends these logs, whole, and what you write here to Pocket Foundry's developer. " +
-                               "Nothing is sent until you tap Send.", 14f))
-            add(link(context, "Privacy", Reports.PRIVACY))
-            add(stack(context, Frame.DEEP) { add(what) })
-            add(stack(context, Frame.DEEP) { add(contact) })
-            add(status)
+        host.show("Report on GitHub", 480, "Cancel", github) {
+            add(label(context, "The Logs are copied and a new GitHub issue opens with your phone, version and logs " +
+                               "filled in. You can review it before submitting.", 14f))
         }
     }
 
@@ -225,7 +189,7 @@ class LogActivity : FullScreenActivity() {
             fun span(what: Any, to: Int = end) = out.setSpan(what, start, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             when {
                 line.startsWith("── ") -> {
-                    span(ForegroundColorSpan(Factorio.HEADING))
+                    span(ForegroundColorSpan(Cccp.HEADING))
                     span(StyleSpan(Typeface.BOLD))
                 }
                 LOOKUP.matches(line) -> span(ForegroundColorSpan(DIM))
@@ -243,7 +207,7 @@ class LogActivity : FullScreenActivity() {
             context.startActivity(Intent(context, LogActivity::class.java).putExtra(REPORT, report))
 
         private const val REPORT = "report"
-        private const val LOGS_COPIED = "Pocket Foundry logs"
+        private const val LOGS_COPIED = "Cortex Command logs"
         /** GitHub answered 500 from 7,000 characters. */
         private const val ISSUE_LINK = 6000
         private const val LOGCAT_PIECE = 3000

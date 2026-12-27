@@ -15,7 +15,7 @@ import androidx.core.widget.doAfterTextChanged
 import app.pocketfoundry.core.system.Settings
 import app.pocketfoundry.ui.kit.DialogHost
 import app.pocketfoundry.ui.kit.Dropdown
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.SMALL_HEIGHT
 import app.pocketfoundry.ui.kit.Tone
@@ -46,7 +46,7 @@ class KeyPanels(private val activity: Activity, private val padLayout: PadLayout
     fun pickKey(title: String, offerNothing: Boolean = false, onPicked: (IntArray) -> Unit) {
         close()
         val held = LinkedHashSet<Int>()
-        val sofar = label(activity, "", 15f, Factorio.MUTED)
+        val sofar = label(activity, "", 15f, Cccp.MUTED)
         val use = button(activity, "Use", Tone.GREEN) {
             if (held.isEmpty()) return@button
             host.close()
@@ -225,7 +225,7 @@ class KeyPanels(private val activity: Activity, private val padLayout: PadLayout
         }
         // A floating keyboard (the vivo's, sideways) sits over the middle and the right.
         host.show("Set", SET_DP, "Close", delete, gravity = Gravity.TOP or Gravity.START) {
-            add(label(activity, "Name", 15f, Factorio.MUTED), bottom = 4)
+            add(label(activity, "Name", 15f, Cccp.MUTED), bottom = 4)
             add(stack(activity, Frame.SHALLOW, padding = 4) { add(name) })
         }
         name.requestFocus()

@@ -13,7 +13,7 @@ class Settings(private val prefs: SharedPreferences, betaApp: Boolean = false) {
 
     var pauseInBackground by prefs.bool("pauseInBackground", true)
     var vibration by prefs.bool("vibration", true)
-    var touch by prefs.choice("touch", Touch.BOX)
+    var touch by prefs.choice("touch", Touch.DIRECT)
     var controls by prefs.choice("controls", ScreenControls.GAMEPAD)
     var controllerButtons by prefs.string("controllerButtons", "{}")
     var trackpadSpeed by prefs.int("trackpadSpeed", 150)
@@ -24,10 +24,8 @@ class Settings(private val prefs: SharedPreferences, betaApp: Boolean = false) {
     var overlayStats: List<Stat>
         get() = overlayStatsOf(prefs.getString(OVERLAY_STATS, null), prefs.getBoolean(FPS_COUNTER, false))
         set(value) = prefs.edit { putString(OVERLAY_STATS, value.joinToString(",") { it.id }) }
-    /** pocket-foundry-drivers is outside the app, so outside F-Droid's checks. */
+    /** Drivers are downloaded from the pocket-foundry-drivers GitHub releases. */
     var driverDownloads by prefs.choice("driverDownloads", Consent.ASK)
-    var shareResults by prefs.choice("shareResults", Consent.ASK)
-    var played by prefs.bool("played", false)
     var oldSavesBrought by prefs.bool("oldSavesBrought", false)
     var detailedLogs by prefs.bool("detailedLogs", false)
     var border by prefs.int("border", 0)

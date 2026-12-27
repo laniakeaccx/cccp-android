@@ -39,13 +39,6 @@ class PointerGestures(activity: MainActivity, input: Input, out: GestureOut, pri
         Input.KEYS -> KeysTarget(out)
         Input.KEYBOARD -> MouseTarget()
     }
-    /** While a window fills the screen, the cursor would keep the tooltip of what it was left on. */
-    var parkAfterTap: (() -> Boolean)? = null
-    private val park = Runnable {
-        lorie.getLocationInWindow(location)
-        moveTo(location[0].toFloat(), location[1].toFloat())
-    }
-
     private val fingers = ArrayList<Int>(ControllerView.POINTER_IDS)
     private val xs = FloatArray(ControllerView.POINTER_IDS)
     private val ys = FloatArray(ControllerView.POINTER_IDS)
@@ -87,12 +80,6 @@ class PointerGestures(activity: MainActivity, input: Input, out: GestureOut, pri
      */
     private val doubleTapHold = Runnable {
         if (canHold && target.holdAfterDoubleTap()) onLongPress()
-    }
-
-    fun parkCursor() {
-        if (settings.touch == Settings.Touch.TRACKPAD || fingers.isNotEmpty()) return
-        mainHandler.removeCallbacks(park)
-        park.run()
     }
 
     fun down(id: Int, x: Float, y: Float, box: Boolean = false) {
@@ -140,7 +127,6 @@ class PointerGestures(activity: MainActivity, input: Input, out: GestureOut, pri
 
     fun cancel() {
         stopWaiting()
-        mainHandler.removeCallbacks(park)
         release()
         target.cancel()
         fingers.clear()
@@ -149,7 +135,6 @@ class PointerGestures(activity: MainActivity, input: Input, out: GestureOut, pri
     }
 
     private fun firstFingerDown(x: Float, y: Float, box: Boolean) {
-        mainHandler.removeCallbacks(park)
         downX = x
         downY = y
         trackpad = box || settings.touch == Settings.Touch.TRACKPAD
@@ -202,8 +187,6 @@ class PointerGestures(activity: MainActivity, input: Input, out: GestureOut, pri
             moveTo(x, y)
             tapped(x, y)
         }
-        // The game takes the click where the cursor was first.
-        if (!trackpad && parkAfterTap?.invoke() == true) mainHandler.postDelayed(park, PARK_MS)
     }
 
     private fun tapped(x: Float, y: Float) {
@@ -319,9 +302,10 @@ class PointerGestures(activity: MainActivity, input: Input, out: GestureOut, pri
         target.release()
     }
 
+    /** A game that polls its mouse once a frame misses a press and release that came together. */
     private fun click(button: Int) {
         lorie.sendMouseEvent(0f, 0f, button, true, false)
-        lorie.sendMouseEvent(0f, 0f, button, false, false)
+        mainHandler.postDelayed({ lorie.sendMouseEvent(0f, 0f, button, false, false) }, CLICK_MS)
     }
 
     /** The X server counts 120 a notch. */
@@ -447,7 +431,7 @@ class PointerGestures(activity: MainActivity, input: Input, out: GestureOut, pri
 
     companion object {
         private val NO_BUTTONS = IntArray(0)
-        private const val PARK_MS = 150L
+        private const val CLICK_MS = 60L
         private const val TAP_MS = 300L
         private const val DOUBLE_TAP_HOLD_MS = 150L
         private const val ZOOM_STEP = 1.18f

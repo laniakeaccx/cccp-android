@@ -56,7 +56,7 @@ class LayoutJsonTest {
         val keys = loadKeys(KEYS)
         assertEquals(tree(KEYS), tree(keys.save()))
         assertEquals(mapOf("set-1" to "Trains"), keys.titles)
-        assertEquals(listOf(KeySets.GAME, KeySets.WINDOW, KeySets.MAP, "set-1"), keys.sets.keys.toList())
+        assertEquals(listOf(KeySets.GAME, "set-1"), keys.sets.keys.toList())
         assertEquals(Spot(0.4f, 0.02f), keys.look.counter)
         val game = keys.sets.getValue(KeySets.GAME)
         fun key(id: String) = game.first { it.id == id }
@@ -65,18 +65,18 @@ class LayoutJsonTest {
             assertEquals(0.4f, y)
             assertEquals(1.2f, scale)
             assertTrue(latch)
-            assertEquals(Keys.NUMBERS, drawer)
+            assertEquals(Keys.DRAWER, drawer)
         }
         assertFalse(key("shift").latch)
         assertFalse(key("r").shown)
-        assertTrue(key("p").shown && key("mouse-left").shown)
+        assertTrue(key("v").shown)
+        assertTrue(key("mouse-left").shown && key("mouse-left").inDrawer)
+        assertNull(key("g").drawer)
         assertEquals(500, key("esc").longPressMs)
-        assertNull(key("alt").drawer)
-        assertEquals(0.65f, key("alt").x)
-        with(key("t")) {
+        with(key("e")) {
             assertEquals("Ctrl+T", label)
             assertEquals(1.5f, units)
-            assertNull(shows)
+            assertEquals("set-1", shows)
         }
         with(key("k1")) {
             assertTrue(own)
@@ -90,7 +90,6 @@ class LayoutJsonTest {
             assertEquals("set-1", shows)
             assertEquals(2f, units)
         }
-        assertEquals(0.8f, keys.sets.getValue(KeySets.MAP).first { it.id == "stick" }.scale)
         val trains = keys.sets.getValue("set-1")
         assertEquals(KeySets.GAME, trains.first { it.id == "k2" }.shows)
         assertEquals(Keys.BACK_X, trains.first { it.id == "k2" }.x)
@@ -99,14 +98,13 @@ class LayoutJsonTest {
         assertEquals(0, keys.gestures[Gesture.TWO_FINGER_TAP].size)
         assertEquals("Shift+Right click", KeyNames.label(keys.gestures[Gesture.LONG_PRESS]))
         assertEquals("Middle click", KeyNames.label(keys.gestures[Gesture.THREE_FINGER_TAP]))
-        assertTrue(keys.sets.getValue(KeySets.WINDOW).all { it.x == it.defaultX && it.shown == it.defaultShown })
     }
 
     @Test fun `a Mouse & keys layout saved before sets and gestures of the player's own still loads`() {
         val keys = loadKeys(KEYS_BEFORE_OWN_SETS)
         assertEquals(tree(KEYS_BEFORE_OWN_SETS), tree(keys.save()))
         assertEquals(0.7f, keys.sets.getValue(KeySets.GAME).first { it.id == "e" }.x)
-        assertFalse(keys.sets.getValue(KeySets.GAME).first { it.id == "m" }.shown)
+        assertFalse(keys.sets.getValue(KeySets.GAME).first { it.id == "r" }.shown)
         assertTrue(keys.titles.isEmpty())
     }
 
@@ -124,11 +122,11 @@ class LayoutJsonTest {
 
     @Test fun `loaded again, every set is as saved, one the layout doesn't name at its defaults`() {
         val keys = loadKeys(KEYS)
-        val close = keys.sets.getValue(KeySets.WINDOW).first { it.id == "close" }.apply { x = 0.9f; shown = false }
+        val esc = keys.sets.getValue(KeySets.GAME).first { it.id == "esc" }.apply { x = 0.9f; shown = false }
         val q = keys.sets.getValue(KeySets.GAME).first { it.id == "q" }.apply { x = 0.9f }
         LayoutJson.readSets(JSONObject(KEYS), keys.sets, keys.titles, keys.gestures, ::catalog)()
-        assertEquals(close.defaultX, close.x)
-        assertTrue(close.shown)
+        assertEquals(esc.defaultX, esc.x)
+        assertTrue(esc.shown)
         assertEquals(0.3f, q.x)
     }
 
@@ -151,7 +149,7 @@ class LayoutJsonTest {
         val game = Keys.controls(KeySets.GAME).toMutableList()
         game.first { it.id == "q" }.x = 0.3f
         val mine = (Keys.controls("set-1") + Keys.own("k1", intArrayOf(KeyEvent.KEYCODE_G))).toMutableList()
-        val sets = linkedMapOf(KeySets.GAME to game, KeySets.MAP to Keys.controls(KeySets.MAP).toMutableList(), "set-1" to mine)
+        val sets = linkedMapOf(KeySets.GAME to game, "set-1" to mine)
         val gestures = GestureSends().apply { this[Gesture.TWO_FINGER_TAP] = intArrayOf(KeyEvent.KEYCODE_Q) }
         val json = JSONObject(LayoutJson.writeSets(sets, mapOf("set-1" to "Trains"), gestures).toString())
         assertEquals(setOf(KeySets.GAME, "set-1"), json.getJSONObject("sets").keys().asSequence().toSet())
@@ -212,12 +210,13 @@ class LayoutJsonTest {
 
     @Test fun `a set's changes come back as they were saved`() {
         val before = Keys.controls(KeySets.GAME)
-        before.first { it.id == "q" }.apply { x = 0.3f; y = 0.4f; scale = 1.2f; latch = true }
+        before.first { it.id == "q" }.apply { x = 0.3f; y = 0.4f; scale = 1.2f; latch = true; drawer = Keys.DRAWER }
         before.first { it.id == "r" }.shown = false
-        before.first { it.id == "p" }.shown = true
-        before.first { it.id == "alt" }.drawer = null
-        before.first { it.id == "q" }.drawer = Keys.NUMBERS
-        before.first { it.id == "t" }.apply { codes = intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_T); units = 1.5f; shows = null }
+        before.first { it.id == "v" }.shown = true
+        before.first { it.id == "g" }.drawer = null
+        before.first { it.id == "e" }.apply {
+            codes = intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_T); units = 1.5f; shows = "set-1"
+        }
         val mine = Keys.own("k3", intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_F), 2.25f, "set-1").apply {
             x = 0.2f; y = 0.3f; latch = true
         }
@@ -231,8 +230,10 @@ class LayoutJsonTest {
         assertEquals("Ctrl+F", back.name)
         assertEquals("set-1", back.shows)
         assertEquals(2.25f, back.units)
-        assertEquals("Ctrl+T", after.first { it.id == "t" }.label)
-        assertEquals(null, after.first { it.id == "t" }.shows)
+        with(after.first { it.id == "e" }) {
+            assertEquals("Ctrl+T", label)
+            assertEquals("set-1", shows)
+        }
         for ((a, b) in all.zip(after)) {
             assertTrue(a.id, a.codes.contentEquals(b.codes))
             assertEquals(a.id, a.units, b.units)
@@ -247,7 +248,7 @@ class LayoutJsonTest {
     }
 
     @Test fun `an unchanged set saves nothing`() {
-        assertEquals(0, LayoutJson.write(Keys.controls(KeySets.MAP)).length())
+        assertEquals(0, LayoutJson.write(Keys.controls(KeySets.GAME)).length())
     }
 
     @Test fun `reading a layout again leaves one of each own key, and what it no longer changes back at its default`() {
@@ -280,10 +281,17 @@ class LayoutJsonTest {
     }
 
     @Test fun `a snapshot's key says what it sends`() {
-        val json = LayoutJson.snapshot(Keys.controls(KeySets.GAME)) { intArrayOf(0, 0, 0, 0) }
-        val ctrl = json.getJSONArray("controls").let { a -> List(a.length()) { a.getJSONObject(it) } }.first { it.getString("id") == "ctrl" }
+        val controls = Keys.controls(KeySets.GAME)
+        controls.first { it.id == "ctrl" }.units = 1.5f
+        val json = LayoutJson.snapshot(controls) { intArrayOf(0, 0, 0, 0) }
+        val shown = json.getJSONArray("controls").let { a -> List(a.length()) { a.getJSONObject(it) } }.associateBy { it.getString("id") }
+        val shift = shown.getValue("shift")
+        assertEquals("Shift", shift.getString("sends"))
+        assertTrue(shift.getBoolean("latch"))
+        assertFalse(shift.has("units"))
+        val ctrl = shown.getValue("ctrl")
         assertEquals("Ctrl", ctrl.getString("sends"))
-        assertTrue(ctrl.getBoolean("latch"))
+        assertFalse(ctrl.has("latch"))
         assertEquals(1.5, ctrl.getDouble("units"), 1e-9)
     }
 
@@ -341,18 +349,17 @@ class LayoutJsonTest {
         const val KEYS = """{"sets":{"game":{"own":[{"id":"k1","codes":[113,-1],"units":1.5},""" +
             """{"id":"k3","codes":[],"units":2,"shows":"set-1"}],""" +
             """"controls":{"q":[0.30000001192092896,0.4000000059604645,1.2000000476837158],""" +
-            """"alt":[0.6499999761581421,0.6000000238418579,1],"k1":[0.75,0.44999998807907104,1],""" +
-            """"k3":[0.8500000238418579,0.07989999651908875,1]},"removed":["r"],"added":["p","mouse-left"],""" +
-            """"latch":{"q":true,"shift":false},"long":{"esc":500,"k1":1000},"drawer":{"q":"123","alt":""},""" +
-            """"codes":{"t":[113,48]},"units":{"t":1.5},"shows":{"t":""}},""" +
-            """"map":{"controls":{"stick":[0.15000000596046448,0.6499999761581421,0.800000011920929]}},""" +
+            """"k1":[0.75,0.44999998807907104,1],"k3":[0.8500000238418579,0.07989999651908875,1]},""" +
+            """"removed":["r"],"added":["v"],"latch":{"q":true,"shift":false},""" +
+            """"long":{"esc":500,"k1":1000},"drawer":{"q":"more","g":""},""" +
+            """"codes":{"e":[113,48]},"units":{"e":1.5},"shows":{"e":"set-1"}},""" +
             """"set-1":{"own":[{"id":"k2","codes":[],"units":2,"shows":"game"},{"id":"k4","codes":[34],"units":1}],""" +
             """"controls":{"k2":[0.26829999685287476,0.07989999651908875,1],"k4":[0.5,0.6499999761581421,1.2999999523162842]}}},""" +
             """"own sets":[{"key":"set-1","title":"Trains"}],"gestures":{"longPress":[59,-3],"twoFingerTap":[]},""" +
             """"opacity":0.800000011920929,"hidden":false,"counter":[0.4000000059604645,0.019999999552965164]}"""
 
         const val KEYS_BEFORE_OWN_SETS = """{"sets":{"game":{"controls":{"e":[0.699999988079071,0.6000000238418579,""" +
-            """1.2000000476837158]},"removed":["m"]}},"opacity":1,"hidden":false}"""
+            """1.2000000476837158]},"removed":["r"]}},"opacity":1,"hidden":false}"""
 
         const val KEYS_DOUBLED = """{"sets":{"game":{"own":[{"id":"k1","codes":[35],"units":1},""" +
             """{"id":"k1","codes":[35],"units":1},{"id":"k1","codes":[35],"units":1}],""" +

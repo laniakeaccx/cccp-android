@@ -18,13 +18,13 @@ class FrameTabs(context: Context, private val labels: List<String>, private val 
     private val pad = PADDING * density
     private val overlap = OVERLAP * density
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Factorio.font(context, 600)
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE, resources.displayMetrics)
+        typeface = Cccp.font(context, 600)
+        textSize = Cccp.snap(context, TEXT_SIZE)
     }
     private val widths = labels.map { text.measureText(it) + 2 * pad }
     private val app = context.applicationContext
     private val corner = context.dp(GuiSheet.CORNER)
-    private val sprite = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val sprite = Paint()
     private val paint = Paint()
     private val face = RectF()
     var selected = 0
@@ -62,8 +62,17 @@ class FrameTabs(context: Context, private val labels: List<String>, private val 
             }
         }
         val centre = (text.ascent() + text.descent()) / 2
+        // As in the game's settings: every other tab is a button of its own.
+        GuiSprites.get(app)?.let { sheet ->
+            val gap = 3 * density
+            labels.indices.filter { it != selected }.forEach { i ->
+                if (vertical) face.set(gap, start(i) + gap, width - overlap - gap, start(i) + tab - gap)
+                else face.set(start(i) + gap, gap, start(i) + widths[i] - gap, height - overlap - gap)
+                sheet.button(Tone.GREY, GuiSheet.IDLE).draw(canvas, face, corner, sprite)
+            }
+        }
         labels.forEachIndexed { i, label ->
-            text.color = if (i == selected) Factorio.TEXT else Factorio.MUTED
+            text.color = Cccp.HEADING
             if (vertical) canvas.drawText(label, pad, start(i) + tab / 2 - centre, text)
             else canvas.drawText(label, start(i) + pad, (height - overlap) / 2 - centre + overlap / 4, text)
         }

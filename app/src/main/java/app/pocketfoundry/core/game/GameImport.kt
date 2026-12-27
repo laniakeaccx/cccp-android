@@ -8,20 +8,13 @@ import app.pocketfoundry.core.system.ProgressInputStream
 import app.pocketfoundry.core.system.TAG
 import app.pocketfoundry.core.system.Uris
 import app.pocketfoundry.core.system.untarXz
-import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 
 object GameImport {
     fun installedVersion(context: Context): String? {
         val paths = Paths(context)
-        if (refusal(paths, paths.game) != null || !paths.gameInfo.exists()) return null
-        return try {
-            JSONObject(paths.gameInfo.readText()).getString("version")
-        } catch (e: Exception) {
-            Log.w(TAG, "The game's info.json is unreadable: import it again", e)
-            null
-        }
+        return if (refusal(paths, paths.game) == null) "aarch64" else null
     }
 
     fun installedRefusal(context: Context): String? {
@@ -62,21 +55,19 @@ object GameImport {
     }
 
     /**
-     * Factorio's headless server has the same binary but none of the graphics, and only says so once started: its
+     * A headless server build has the same binary but none of the graphics, and only says so once started: its
      * entity sprites are most of the full game's 1.4 GB, and the server has the folder with only their .lua files in
      * it.
      */
     fun refusal(paths: Paths, dir: File): String? {
         val binary = paths.gameBinary.relativeTo(paths.game)
-        val sprites = File(paths.baseGraphics, "entity").relativeTo(paths.game)
+        val index = File(paths.gameDataFolder, "Base.rte/Index.ini").relativeTo(paths.game)
         return when {
-            !dir.resolve(binary).exists() -> "That isn't the Linux arm64 build of Factorio ($binary is missing)"
-            !hasSprites(dir.resolve(sprites)) -> HEADLESS
+            !dir.resolve(binary).exists() -> "That isn't the Cortex Command aarch64 build ($binary is missing)"
+            !dir.resolve(index).exists() -> "Data/Base.rte is missing: the archive needs the game's Data folder"
             else -> null
         }
     }
 
-    const val HEADLESS = "That's Factorio's headless server, which has no graphics: import the full game."
-
-    private fun hasSprites(dir: File) = dir.walk().any { it.isFile && it.extension == "png" }
+    const val HEADLESS = "That's the game's headless server, which has no graphics: import the full game."
 }

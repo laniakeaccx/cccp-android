@@ -15,33 +15,50 @@ import app.pocketfoundry.R
 import java.io.File
 import java.io.FileNotFoundException
 
-object Factorio {
-    const val PANEL = 0xFF313031.toInt()
-    const val FRAME = 0xFF2E2623.toInt()
-    const val INSET_DARK = 0xFF242324.toInt()
-    const val INSET_LIGHT = 0xFF414040.toInt()
-    const val HEADING = 0xFFFFE6C0.toInt()
-    const val TEXT = Color.WHITE
-    const val MUTED = 0xFFC9C0B4.toInt()
-    const val FAINT = 0xFFA39B91.toInt()
-    const val LINK = 0xFF7DCAED.toInt()
-    const val ERROR = 0xFFFF9B8F.toInt()
-    const val BAR = 0xFFF1A240.toInt()
-    const val BODY = 0xFF201810.toInt()
-    const val NOTE_ON_GREY = 0xFF3A3A3A.toInt()
+/** The launcher's palette, taken from Cortex Command's own blue menu skin (SkinBlue.png). */
+object Cccp {
+    const val PANEL = 0xFF3B4153.toInt()
+    const val FRAME = 0xFF6C76A8.toInt()
+    const val FRAME_DARK = 0xFF181C37.toInt()
+    const val INSET_DARK = 0xFF0C1427.toInt()
+    const val INSET_LIGHT = 0xFF1B253A.toInt()
+    const val HEADING = 0xFFFCD113.toInt()
+    const val TEXT = 0xFFFCD113.toInt()
+    const val MUTED = 0xFFB9C0D6.toInt()
+    const val FAINT = 0xFF8A92B0.toInt()
+    const val LINK = 0xFF9FB4FF.toInt()
+    const val ERROR = 0xFFFF8F7A.toInt()
+    const val BAR = 0xFFFCD113.toInt()
+    const val BODY = 0xFF0C1427.toInt()
+    const val NOTE_ON_GREY = 0xFF48280A.toInt()
+    const val SHADOW = 0xFF48280A.toInt()
 
-    fun font(context: Context, weight: Int): Typeface = context.resources.getFont(when (weight) {
-        700 -> R.font.titillium_web_bold
-        600 -> R.font.titillium_web_semibold
-        else -> R.font.titillium_web_regular
-    })
+    // The game's own bitmap fonts as TTF (tools: mkfont.py). Latin only; Android falls back for other scripts.
+    const val LARGE_EM = 14
+    const val SMALL_EM = 9
+
+    fun font(context: Context, weight: Int): Typeface = context.resources.getFont(R.font.cc_large)
+    fun smallFont(context: Context): Typeface = context.resources.getFont(R.font.cc_small)
+
+    /** [sp] as the nearest whole multiple of the font's pixel grid, so every font pixel is the same size. */
+    fun snap(context: Context, sp: Float, em: Int = LARGE_EM): Float {
+        val px = sp * context.resources.displayMetrics.scaledDensity
+        // Rounded up: the game draws its menus this large, and rounding down left them small on a phone.
+        return (Math.ceil(px / em.toDouble()).toInt().coerceAtLeast(3) * em).toFloat()
+    }
+
+    /** The game's one-pixel drop shadow. */
+    fun shade(view: android.widget.TextView) {
+        val dot = view.textSize / LARGE_EM
+        view.setShadowLayer(0.01f, dot, dot, SHADOW)
+    }
 }
 
 enum class Tone(val face: Int, val light: Int, val dark: Int, val glow: Int) {
-    GREY(0xFF8E8E8E.toInt(), 0xFFE3E3E3.toInt(), 0xFF282828.toInt(), 0xFFE1B16A.toInt()),
-    GREEN(0xFF5EB663.toInt(), 0xFF95DF99.toInt(), 0xFF163218.toInt(), 0xFF87D88B.toInt()),
-    ORANGE(0xFFE39C40.toInt(), 0xFFF7CC8F.toInt(), 0xFF5C3D12.toInt(), 0xFFE1B16A.toInt()),
-    RED(0xFFE8605A.toInt(), 0xFFF5A29E.toInt(), 0xFF4A1514.toInt(), 0xFFFE5A5A.toInt()),
+    GREY(0xFF3B4153.toInt(), 0xFF6C76A8.toInt(), 0xFF181C37.toInt(), 0xFFFCD113.toInt()),
+    GREEN(0xFF0C1427.toInt(), 0xFF6C76A8.toInt(), 0xFF181C37.toInt(), 0xFFFCD113.toInt()),
+    ORANGE(0xFF1B253A.toInt(), 0xFFFCD113.toInt(), 0xFF181C37.toInt(), 0xFFFCD113.toInt()),
+    RED(0xFF0C1427.toInt(), 0xFFFF8F7A.toInt(), 0xFF181C37.toInt(), 0xFFFF8F7A.toInt()),
 }
 
 object GuiSprites {
@@ -51,8 +68,8 @@ object GuiSprites {
     fun get(context: Context): GuiSheet? {
         if (!read) {
             read = true
-            sheet = runCatching { GuiSheet(Paths(context).coreGraphics) }
-                .onFailure { if (it !is FileNotFoundException) Log.w(TAG, "Factorio's GUI sprites unusable, drawing the look instead", it) }
+            sheet = runCatching { GuiSheet(File(Paths(context).gameDataFolder, "Base.rte/GUIs/Skins/Menus")) }
+                .onFailure { if (it !is FileNotFoundException) Log.w(TAG, "The game's GUI skin unusable, drawing the look instead", it) }
                 .getOrNull()
         }
         return sheet
@@ -64,70 +81,38 @@ object GuiSprites {
 }
 
 /**
- * gui-new.png's pieces are at the places in data/core/prototypes/style.lua (Factorio 2.x). Scaling part of a bitmap
- * bleeds in its neighbours.
+ * Cortex Command's menu skin: a 128x128 atlas whose regions are named in MainMenuSubMenuSkin.ini. Each control is a
+ * 9-slice (corner, edge, filler) cut from SkinBlue.png. Read from the imported Data, never bundled in the APK.
  */
 class GuiSheet(dir: File) {
-    private val png = BitmapFactory.decodeFile(File(dir, "gui-new.png").path) ?: throw FileNotFoundException("gui-new.png")
+    private val png = BitmapFactory.decodeFile(File(dir, "SkinBlue.png").path) ?: throw FileNotFoundException("SkinBlue.png")
 
     init {
-        check(png.width == 597 && png.height == 1220) { "gui-new.png is ${png.width}×${png.height}, not the layout read here" }
+        check(png.width >= 128 && png.height >= 128) { "SkinBlue.png is ${png.width}x${png.height}, too small" }
     }
 
-    val frame = nine(0, 0)
-    val deepFrame = nine(17, 0, centerX = 42)
-    val shallowFrame = nine(17, 0, centerX = 76)
+    val frame = skinNine(PANEL_R)
+    val deepFrame = skinNine(BUTTON_UP)
+    val shallowFrame = skinNine(BUTTON_OVER)
 
-    // Orange is button's selected look.
-    private val buttons = mapOf(
-        Tone.GREY to states(0),
-        Tone.GREEN to states(68),
-        Tone.ORANGE to listOf(nine(225, 17), nine(352, 17), nine(17, 17), nine(369, 17)),
-        Tone.RED to states(136),
-    )
+    private val up = skinNine(BUTTON_UP)
+    private val over = skinNine(BUTTON_OVER)
+    private val down = skinNine(BUTTON_DOWN)
+    // IDLE, PRESSED, DISABLED, HOVERED. The skin has no disabled cut; the idle one is dimmed by the caller.
+    private val states = listOf(up, down, up, over)
 
-    private val arrows = mapOf(
-        Tone.GREY to arrowStates(232, 0),
-        Tone.GREEN to arrowStates(296, 68),
-        Tone.ORANGE to arrowStates(232, 0, idle = 2),   // grey's hovered look: orange, on grey
-        Tone.RED to arrowStates(360, 136),
-    )
+    val checkbox = listOf(piece(16, 60, 7, 7), piece(24, 60, 7, 7), piece(16, 60, 7, 7), piece(24, 60, 7, 7))
+    val check = piece(16, 67, 7, 7)
+    val caret = piece(76, 70, 7, 5)
+    val slot = states
 
-    val checkbox = SHEET_ORDER.map { piece(it * 28, 132, 28, 28) }
-    val check = piece(112, 132, 28, 28)
-
-    val caret = largestMip(File(dir, "icons/mip/dropdown.png"), 32)
-
-    // The game has no disabled slot.
-    val slot = intArrayOf(0, 160, 0, 80).map { nine(it, 736, near = 40, far = 39) }
-
-    fun button(tone: Tone, state: Int) = buttons.getValue(tone)[state]
-    fun arrow(tone: Tone, state: Int) = arrows.getValue(tone)[state]
+    fun button(tone: Tone, state: Int) = states[state]
+    fun arrow(tone: Tone, state: Int) = ArrowSlices(states[state])
 
     private fun piece(x: Int, y: Int, w: Int, h: Int): Bitmap = Bitmap.createBitmap(png, x, y, w, h)
 
-    private fun states(x: Int) = SHEET_ORDER.map { nine(x + it * 17, 17) }
-
-    private fun arrowStates(row: Int, tile: Int, idle: Int = 0) = SHEET_ORDER.mapIndexed { state, column ->
-        val i = if (state == IDLE) idle else column
-        val x = i * 96
-        val end = tile + i * 17
-        ArrowSlices(piece(x, row, 24, 64), piece(x + 24, row, 24, 64), piece(x + 24, row, 1, 64), strip(end), strip(end + 9))
-    }
-
-    private fun strip(x: Int) = listOf(piece(x, 17, 8, 8), piece(x, 25, 8, 1), piece(x, 26, 8, 8))
-
-    private fun nine(x: Int, y: Int, near: Int = 8, far: Int = 8, centerX: Int = x + near): NineSlice {
-        val at = intArrayOf(0, near, near + 1)
-        val size = intArrayOf(near, 1, far)
-        return NineSlice(List(9) { i ->
-            if (i == 4) piece(centerX, y + near, 1, 1)
-            else piece(x + at[i % 3], y + at[i / 3], size[i % 3], size[i / 3])
-        })
-    }
-
-    private fun largestMip(file: File, size: Int) =
-        BitmapFactory.decodeFile(file.path)?.let { Bitmap.createBitmap(it, 0, 0, minOf(size, it.width), minOf(size, it.height)) }
+    private fun skinNine(r: IntArray): NineSlice =
+        NineSlice(List(9) { i -> piece(r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]) })
 
     init {
         png.recycle()
@@ -138,10 +123,13 @@ class GuiSheet(dir: File) {
         const val PRESSED = 1
         const val DISABLED = 2
         const val HOVERED = 3
-        const val CORNER = 8f
-        const val ARROW_TIP = 24f / 64
-        // The sheet lays out idle, disabled, hovered, clicked.
-        private val SHEET_ORDER = intArrayOf(0, 3, 1, 2)
+        const val CORNER = 3f
+        const val ARROW_TIP = 0f
+        // Row-major TL, T, TR, L, Filler, R, BL, B, BR as x, y, w, h from the skin's INI.
+        private val PANEL_R = intArrayOf(0,24,2,2, 3,24,1,2, 7,24,2,2, 0,27,2,1, 12,24,8,8, 6,27,3,1, 0,31,2,2, 3,30,1,3, 7,31,2,2)
+        private val BUTTON_UP = intArrayOf(0,36,2,2, 3,36,3,2, 7,36,2,2, 0,39,2,3, 0,48,8,8, 7,39,2,3, 0,43,2,2, 3,43,3,2, 7,43,2,2)
+        private val BUTTON_OVER = intArrayOf(12,36,2,2, 15,36,3,2, 19,36,2,2, 12,39,2,3, 12,48,8,8, 19,39,2,3, 12,43,2,2, 15,43,3,2, 19,43,2,2)
+        private val BUTTON_DOWN = intArrayOf(24,36,3,3, 27,36,3,3, 31,36,2,2, 24,39,3,3, 24,48,8,8, 31,39,2,3, 24,43,2,2, 27,43,3,2, 31,43,2,2)
     }
 }
 
@@ -167,32 +155,10 @@ class NineSlice(private val parts: List<Bitmap>) {
     }
 }
 
-class ArrowSlices(private val pointLeft: Bitmap, private val pointRight: Bitmap, private val middle: Bitmap,
-                  private val endLeft: List<Bitmap>, private val endRight: List<Bitmap>) {
-    private val cell = RectF()
-
-    fun draw(canvas: Canvas, face: RectF, left: Boolean, paint: Paint) {
-        val tip = face.height() * GuiSheet.ARROW_TIP
-        val c = face.height() * 8 / 64
-        if (left) {
-            put(canvas, pointLeft, face.left, face.top, face.left + tip, face.bottom, paint)
-            put(canvas, middle, face.left + tip, face.top, face.right - c, face.bottom, paint)
-            end(canvas, endRight, face.right - c, face, c, paint)
-        } else {
-            end(canvas, endLeft, face.left, face, c, paint)
-            put(canvas, middle, face.left + c, face.top, face.right - tip, face.bottom, paint)
-            put(canvas, pointRight, face.right - tip, face.top, face.right, face.bottom, paint)
-        }
-    }
-
-    private fun end(canvas: Canvas, pieces: List<Bitmap>, x: Float, face: RectF, c: Float, paint: Paint) {
-        put(canvas, pieces[0], x, face.top, x + c, face.top + c, paint)
-        put(canvas, pieces[1], x, face.top + c, x + c, face.bottom - c, paint)
-        put(canvas, pieces[2], x, face.bottom - c, x + c, face.bottom, paint)
-    }
-
-    private fun put(canvas: Canvas, bitmap: Bitmap, l: Float, t: Float, r: Float, b: Float, paint: Paint) {
-        cell.set(l, t, r, b)
-        canvas.drawBitmap(bitmap, null, cell, paint)
+/** The game's buttons are rectangular; an arrow is only a caret on the label, so this draws the plain face. */
+class ArrowSlices(private val face: NineSlice) {
+    fun draw(canvas: Canvas, r: RectF, left: Boolean, paint: Paint) {
+        face.draw(canvas, r, minOf(GuiSheet.CORNER * 2f, r.height() / 2), paint)
     }
 }
+

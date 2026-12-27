@@ -17,14 +17,14 @@ class SelectableList<K>(private val context: Context, private val rowPadding: In
         rows.clear()
     }
 
-    fun addHeading(text: CharSequence) = view.add(label(context, text, 14f, Factorio.MUTED, 600), start = 4, top = 4)
+    fun addHeading(text: CharSequence) = view.add(label(context, text, 14f, Cccp.MUTED, 600), start = 4, top = 4)
 
-    fun addNote(text: CharSequence) = view.add(label(context, text, 14f, Factorio.MUTED), start = 6, top = 6)
+    fun addNote(text: CharSequence) = view.add(label(context, text, 14f, Cccp.MUTED), start = 6, top = 6)
 
     fun addBox(content: View) = box(content, ButtonDrawable(context, Tone.GREY))
 
     fun addRow(key: K, title: CharSequence, end: View, titleLines: Int = 1) {
-        val name = label(context, title, 15f, Color.BLACK, 600).capped(titleLines)
+        val name = label(context, title, 15f, Cccp.TEXT, 600).capped(titleLines)
         if (titleLines > 1) name.setLineSpacing(0f, TIGHT_LINES)
         val look = ButtonDrawable(context, Tone.GREY)
         rows[key] = look

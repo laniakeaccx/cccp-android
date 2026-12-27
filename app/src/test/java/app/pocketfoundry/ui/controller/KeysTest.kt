@@ -9,14 +9,73 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KeysTest {
+    private class Clock {
+        var now = 0L
+        private val scheduled = LinkedHashMap<Runnable, Long>()
+        val read: () -> Long = { now }
+        val schedule: (Runnable, Long) -> Unit = { runnable, delay -> scheduled[runnable] = now + delay }
+        val cancel: (Runnable) -> Unit = { scheduled.remove(it) }
+
+        fun advance(ms: Long) {
+            now += ms
+            while (true) {
+                val next = scheduled.entries.filter { it.value <= now }.minByOrNull { it.value } ?: break
+                scheduled.remove(next.key)
+                next.key.run()
+            }
+        }
+    }
+
     private val sent = ArrayList<String>()
-    private val out = KeyOut { code, down -> sent += (if (down) "+" else "-") + code }
+    private val clock = Clock()
+    private val out = KeyOut(clock.read, clock.schedule, clock.cancel) { code, down ->
+        sent += (if (down) "+" else "-") + code
+    }
 
     @Test fun `a combination presses in order and lets go in reverse`() {
         out.press(intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_Z))
         out.release(intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_Z))
+        clock.advance(50)
         assertEquals(listOf("+${KeyEvent.KEYCODE_CTRL_LEFT}", "+${KeyEvent.KEYCODE_Z}",
                             "-${KeyEvent.KEYCODE_Z}", "-${KeyEvent.KEYCODE_CTRL_LEFT}"), sent)
+    }
+
+    @Test fun `a tap shorter than the game's frame waits before letting go`() {
+        out.press(intArrayOf(KeyEvent.KEYCODE_Z))
+        clock.advance(20)
+        out.release(intArrayOf(KeyEvent.KEYCODE_Z))
+        assertFalse(out.isHeld(KeyEvent.KEYCODE_Z))
+        assertEquals(listOf("+${KeyEvent.KEYCODE_Z}"), sent)
+        clock.advance(29)
+        assertEquals(listOf("+${KeyEvent.KEYCODE_Z}"), sent)
+        clock.advance(1)
+        assertEquals(listOf("+${KeyEvent.KEYCODE_Z}", "-${KeyEvent.KEYCODE_Z}"), sent)
+    }
+
+    @Test fun `pressing again during the wait sends the late release first, then the new press`() {
+        out.press(intArrayOf(KeyEvent.KEYCODE_Z))
+        out.release(intArrayOf(KeyEvent.KEYCODE_Z))
+        clock.advance(10)
+        out.press(intArrayOf(KeyEvent.KEYCODE_Z))
+        assertEquals(listOf("+${KeyEvent.KEYCODE_Z}", "-${KeyEvent.KEYCODE_Z}", "+${KeyEvent.KEYCODE_Z}"), sent)
+        clock.advance(100)
+        assertEquals(listOf("+${KeyEvent.KEYCODE_Z}", "-${KeyEvent.KEYCODE_Z}", "+${KeyEvent.KEYCODE_Z}"), sent)
+        out.release(intArrayOf(KeyEvent.KEYCODE_Z))
+        assertEquals(listOf("+${KeyEvent.KEYCODE_Z}", "-${KeyEvent.KEYCODE_Z}", "+${KeyEvent.KEYCODE_Z}",
+                            "-${KeyEvent.KEYCODE_Z}"), sent)
+    }
+
+    @Test fun `releasing everything cancels a release still waiting`() {
+        out.press(intArrayOf(KeyEvent.KEYCODE_Z))
+        out.release(intArrayOf(KeyEvent.KEYCODE_Z))
+        clock.advance(10)
+        out.press(intArrayOf(KeyEvent.KEYCODE_X))
+        sent.clear()
+        out.releaseAll()
+        assertEquals(setOf("-${KeyEvent.KEYCODE_Z}", "-${KeyEvent.KEYCODE_X}"), sent.toSet())
+        assertEquals(2, sent.size)
+        clock.advance(100)
+        assertEquals(2, sent.size)
     }
 
     @Test fun `a latched Ctrl stays down through Undo's own Ctrl`() {
@@ -27,6 +86,7 @@ class KeysTest {
         out.release(undo)
         assertTrue(out.isHeld(KeyEvent.KEYCODE_CTRL_LEFT))
         assertEquals(1, sent.count { it == "+${KeyEvent.KEYCODE_CTRL_LEFT}" })
+        clock.advance(50)
         out.release(ctrl)
         assertFalse(out.isHeld(KeyEvent.KEYCODE_CTRL_LEFT))
         assertEquals("-${KeyEvent.KEYCODE_CTRL_LEFT}", sent.last())
@@ -57,6 +117,7 @@ class KeysTest {
         assertTrue(out.heldButtons().contentEquals(intArrayOf(KeyNames.MOUSE_LEFT)))
         out.release(intArrayOf(KeyNames.MOUSE_LEFT))
         assertEquals(0, out.heldButtons().size)
+        clock.advance(50)
         assertEquals(listOf("+${KeyEvent.KEYCODE_SHIFT_LEFT}", "+${KeyNames.MOUSE_LEFT}", "-${KeyEvent.KEYCODE_SHIFT_LEFT}",
                             "-${KeyNames.MOUSE_LEFT}"), sent)
     }
@@ -73,12 +134,14 @@ class KeysTest {
         assertFalse(KeyNames.light(intArrayOf(KeyNames.MOUSE_LEFT)))
     }
 
-    @Test fun `the mouse's keys are there to add, in no set at first, and the picker has its buttons`() {
-        for (set in KeySets.BUILT_IN.keys) {
-            val mouse = Keys.controls(set, trackpad = true).filter { it.codes.any(KeyNames::isMouse) }
-            assertEquals(set, listOf("mouse-left", "mouse-right", "mouse-middle"), mouse.map { it.id })
-            assertTrue(set, mouse.none { it.shown })
-        }
+    @Test fun `the mouse's keys are there to add, in the game's drawer, and the picker has its buttons`() {
+        val mouse = Keys.controls(KeySets.GAME, trackpad = true).filter { it.codes.any(KeyNames::isMouse) }
+        assertEquals(listOf("mouse-left", "mouse-right", "mouse-middle"), mouse.map { it.id })
+        val left = mouse.first { it.id == "mouse-left" }
+        val right = mouse.first { it.id == "mouse-right" }
+        assertTrue(left.shown && left.inDrawer)
+        assertTrue(right.shown && right.inDrawer)
+        assertFalse(mouse.first { it.id == "mouse-middle" }.shown)
         val picked = KeyNames.KEYBOARD.flatten().map { it.first }
         assertTrue(listOf(KeyNames.MOUSE_LEFT, KeyNames.MOUSE_MIDDLE, KeyNames.MOUSE_RIGHT).all { it in picked })
         assertEquals(KeyNames.KEYBOARD[0].sumOf { it.second.toDouble() }, KeyNames.KEYBOARD.last().sumOf { it.second.toDouble() }, 0.001)
@@ -113,14 +176,11 @@ class KeysTest {
         assertEquals(listOf("RS"), controls.filter { it.kind.isRightStick }.map { it.id })
     }
 
-    @Test fun `a key brings its set and takes it away again, Esc goes back to the game's`() {
-        assertEquals(KeySets.WINDOW, KeySets.next(KeySets.GAME, KeySets.WINDOW))
-        assertEquals(KeySets.GAME, KeySets.next(KeySets.WINDOW, KeySets.WINDOW))
-        assertEquals(KeySets.MAP, KeySets.next(KeySets.GAME, KeySets.MAP))
-        assertEquals(KeySets.GAME, KeySets.next(KeySets.MAP, KeySets.MAP))
-        assertEquals(KeySets.WINDOW, KeySets.next(KeySets.MAP, KeySets.WINDOW))
-        assertEquals(KeySets.GAME, KeySets.next(KeySets.WINDOW, KeySets.GAME))
+    @Test fun `a key brings its set and takes it away again, the game's set going back to itself`() {
         assertEquals("set-2", KeySets.next(KeySets.GAME, "set-2"))
+        assertEquals(KeySets.GAME, KeySets.next("set-2", "set-2"))
+        assertEquals(KeySets.GAME, KeySets.next("set-2", KeySets.GAME))
+        assertEquals(KeySets.GAME, KeySets.next(KeySets.GAME, KeySets.GAME))
     }
 
     @Test fun `every key has its own id, something to send or a sign, and a name`() {
@@ -141,9 +201,7 @@ class KeysTest {
         assertTrue(with.shown)
         assertEquals(Kind.Trackpad.HALF_WIDTH, with.units)
         assertFalse(Keys.controls(KeySets.GAME).first { it.kind == Kind.Trackpad }.shown)
-        for (set in listOf(KeySets.WINDOW, KeySets.MAP)) {
-            assertFalse(set, Keys.controls(set, trackpad = true).first { it.kind == Kind.Trackpad }.shown)
-        }
+        assertFalse(Keys.controls("set-1", trackpad = true).first { it.kind == Kind.Trackpad }.shown)
     }
 
     @Test fun `a key is named as on a keyboard, the modifiers first`() {
@@ -153,7 +211,7 @@ class KeysTest {
         assertEquals("Esc", KeyNames.label(intArrayOf(KeyEvent.KEYCODE_ESCAPE)))
         assertEquals("F11", KeyNames.label(intArrayOf(KeyEvent.KEYCODE_F11)))
         assertEquals("Shift", KeyNames.label(KeyNames.withModifiers(listOf(KeyEvent.KEYCODE_SHIFT_LEFT), KeyEvent.KEYCODE_SHIFT_LEFT)))
-        assertEquals("Ctrl+Z", Keys.controls(KeySets.GAME).first { it.id == "undo" }.label)
+        assertEquals("Ctrl+Z", Keys.own("k1", intArrayOf(KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_Z)).label)
     }
 
     @Test fun `letters have the pale cap, modifiers and combinations the dark one`() {
@@ -179,35 +237,43 @@ class KeysTest {
         assertEquals("2", Keys.widthName(2f))
     }
 
-    @Test fun `each set shows its keys inside the frame, and the game's and the map's have the editor`() {
-        for (set in KeySets.BUILT_IN.keys) {
+    @Test fun `each set shows its keys inside the frame, and the game's and the player's have the editor`() {
+        for (set in listOf(KeySets.GAME, "set-1")) {
             val controls = Keys.controls(set)
             assertTrue(set, controls.any { it.shown })
             for (c in controls.filter { it.shown && !it.inDrawer }) {
                 assertTrue("$set ${c.id}", c.x in 0f..1f && c.y in 0f..1f)
             }
+            val shown = controls.filter { it.shown }
+            assertNotNull(shown.find { it.id == Keys.DRAWER && !it.inDrawer })
+            assertTrue(shown.any { (it.kind as? Kind.ToolKey)?.tool == Tool.ADJUST && it.inDrawer })
         }
-        for (set in listOf(KeySets.GAME, KeySets.MAP, "set-1")) {
-            val controls = Keys.controls(set).filter { it.shown }
-            assertNotNull(controls.find { it.id == Keys.DRAWER && !it.inDrawer })
-            assertTrue(controls.any { (it.kind as? Kind.ToolKey)?.tool == Tool.ADJUST && it.inDrawer })
-        }
-        val window = Keys.controls(KeySets.WINDOW).filter { it.shown && !it.inDrawer }.map { it.id }
-        assertEquals(listOf("close", "shift", "ctrl", Keys.NUMBERS), window)
-        assertTrue(Keys.controls(KeySets.GAME).filter { it.id == "shift" || it.id == "ctrl" }.all { it.latch })
-    }
-
-    @Test fun `the number drawer has the digits, Backspace and Enter, in the game's and the inventory's sets`() {
-        for (set in listOf(KeySets.GAME, KeySets.WINDOW)) {
-            val numbers = Keys.controls(set).filter { it.shown && it.drawer == Keys.NUMBERS }.map { it.label }
-            assertEquals(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "Backspace", "0", "Enter"), numbers)
-        }
-    }
-
-    @Test fun `C is the next weapon and Space shoots, as Factorio has them`() {
+        val game = Keys.controls(KeySets.GAME).filter { it.shown && !it.inDrawer }.map { it.id }
+        assertEquals(listOf("esc", "stick", "jump", "shift", "ctrl", "q", "e", "r", "f", Keys.DRAWER), game)
         val keys = Keys.controls(KeySets.GAME)
-        assertEquals("Next weapon", keys.first { it.label == "C" }.name)
-        assertEquals("Shoot", keys.first { it.label == "Space" }.name)
+        assertTrue(keys.first { it.id == "shift" }.latch)
+        assertFalse(keys.first { it.id == "ctrl" }.latch)
+    }
+
+    @Test fun `the More drawer has drop, weapons, clicks, Enter and the editor's tools, and the player's has its tools`() {
+        val game = Keys.controls(KeySets.GAME).filter { it.shown && it.drawer == Keys.DRAWER }.map { it.id }
+        assertEquals(listOf("g", "1", "2", "mouse-left", "mouse-right", "enter", "keyboard", "edit", "hide"), game)
+        val own = Keys.controls("set-1").filter { it.shown && it.drawer == Keys.DRAWER }.map { it.id }
+        assertEquals(listOf("keyboard", "edit", "hide"), own)
+    }
+
+    @Test fun `2 is the next weapon and left click fires, as Cortex Command has them`() {
+        val keys = Keys.controls(KeySets.GAME)
+        val next = keys.first { it.id == "2" }
+        assertEquals("2", next.label)
+        assertEquals("Next weapon", next.name)
+        val fire = keys.first { it.id == "mouse-left" }
+        assertEquals("Left click", fire.label)
+        assertEquals("Fire", fire.name)
+        assertTrue(fire.inDrawer)
+        val pie = keys.first { it.id == "mouse-right" }
+        assertEquals("Pie menu", pie.name)
+        assertTrue(pie.inDrawer)
     }
 
     @Test fun `the keys keep off the middle third, where the game is`() {

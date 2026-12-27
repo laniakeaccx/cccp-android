@@ -14,7 +14,7 @@ import app.pocketfoundry.core.system.Settings
 import app.pocketfoundry.core.system.Settings.Overlay
 import app.pocketfoundry.ui.kit.Backdrop
 import app.pocketfoundry.ui.kit.Choice
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.MATCH
 import app.pocketfoundry.ui.kit.WRAP
@@ -34,7 +34,7 @@ class OverlayDialog(private val launcher: LauncherActivity, private val changed:
     private val example = ExampleStats()
     private val preview = OverlayView(launcher, example).apply { anchored = false }
     private val backdrop = Backdrop(launcher)
-    private val off = label(launcher, "Nothing over the game", 15f, Factorio.MUTED).apply { gravity = Gravity.CENTER }
+    private val off = label(launcher, "Nothing over the game", 15f, Cccp.MUTED).apply { gravity = Gravity.CENTER }
     private val previewBox = FrameLayout(launcher).apply {
         add(backdrop.view)
         add(preview, WRAP, WRAP, Gravity.CENTER)
@@ -68,7 +68,7 @@ class OverlayDialog(private val launcher: LauncherActivity, private val changed:
     private fun statRow(stat: Stat) = row(launcher) {
         add(checks.getValue(stat), WRAP, ROW_DP)
         add(label(launcher, stat.label, 15f, weight = 600), width = NAME_DP, start = 6)
-        add(label(launcher, about(stat), 13f, Factorio.FAINT).capped(1), width = 0, weight = 1f)
+        add(label(launcher, about(stat), 13f, Cccp.FAINT).capped(1), width = 0, weight = 1f)
     }
 
     private fun about(stat: Stat) = when (stat) {

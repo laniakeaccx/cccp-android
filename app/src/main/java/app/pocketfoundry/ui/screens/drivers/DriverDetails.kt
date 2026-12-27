@@ -21,7 +21,7 @@ import app.pocketfoundry.core.drivers.SpeedTest
 import app.pocketfoundry.core.system.Paths
 import app.pocketfoundry.core.system.Settings
 import app.pocketfoundry.core.system.X11Prefs
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.FrameTabs
 import app.pocketfoundry.ui.kit.SMALL_HEIGHT
@@ -58,13 +58,13 @@ class DriverDetails(private val launcher: LauncherActivity) {
 
     private val name = heading(launcher, "", 20f)
     private val chip = stateChip(launcher)
-    private val version = label(launcher, "", 14f, Factorio.MUTED).capped(1)
+    private val version = label(launcher, "", 14f, Cccp.MUTED).capped(1)
 
     private val facts = column(launcher, gap = FACT_GAP)
     private val byline = row(launcher) {}
     private val text = label(launcher, "", 14f)
     private val tested = row(launcher) {}
-    private val footer = label(launcher, "", 13f, Factorio.FAINT).capped(2)
+    private val footer = label(launcher, "", 13f, Cccp.FAINT).capped(2)
 
     private val checkboxes = column(launcher, gap = 6)
     private val options = optionsField()
@@ -95,7 +95,7 @@ class DriverDetails(private val launcher: LauncherActivity) {
             add(checkboxes, top = 12)
             add(section("Options"), top = 14)
             add(stack(launcher, Frame.SHALLOW, padding = 4) { add(options) }, top = 5)
-            add(label(launcher, "For testing: NAME=value pairs, set when the game starts.", 13f, Factorio.FAINT),
+            add(label(launcher, "For testing: NAME=value pairs, set when the game starts.", 13f, Cccp.FAINT),
                 top = 4)
             add(View(launcher), height = 0, weight = 1f)
             add(row(launcher) {
@@ -128,7 +128,7 @@ class DriverDetails(private val launcher: LauncherActivity) {
         panes.forEachIndexed { i, pane -> pane.shown = i == tab }
     }
 
-    private fun section(title: String) = label(launcher, title, 13f, Factorio.MUTED, 600)
+    private fun section(title: String) = label(launcher, title, 13f, Cccp.MUTED, 600)
 
     private fun optionsField() = textField(launcher, "NAME=value …", 13f).apply {
         typeface = Typeface.MONOSPACE
@@ -167,11 +167,11 @@ class DriverDetails(private val launcher: LauncherActivity) {
             fact("Settings", offered.filter { it.id in ticked }.joinToString(", ") { it.label }.ifEmpty { "Default" })
         }
         DriverRecords(launcher).options(id).takeIf { it.isNotEmpty() }?.let { fact("Options", it) }
-        if (facts.isEmpty()) facts.add(label(launcher, "Nothing else runs with it.", 14f, Factorio.FAINT))
+        if (facts.isEmpty()) facts.add(label(launcher, "Nothing else runs with it.", 14f, Cccp.FAINT))
     }
 
     private fun fact(what: String, value: CharSequence) = facts.add(row(launcher, Gravity.TOP) {
-        add(label(launcher, what, 15f, Factorio.FAINT), FACT_LABEL, WRAP)
+        add(label(launcher, what, 15f, Cccp.FAINT), FACT_LABEL, WRAP)
         add(label(launcher, value, 15f), 0, WRAP, weight = 1f)
     })
 
@@ -189,7 +189,7 @@ class DriverDetails(private val launcher: LauncherActivity) {
             else -> null
         }
         val size = "$width × $height"
-        return if (why == null) size else withNote(size, "· $why", Factorio.FAINT, 13, gap = " ")
+        return if (why == null) size else withNote(size, "· $why", Cccp.FAINT, gap = " ")
     }
 
     private fun showAbout(driver: Driver, downloaded: Boolean) {
@@ -207,7 +207,7 @@ class DriverDetails(private val launcher: LauncherActivity) {
         tested.add(section("Tested on"))
         for (test in phones.take(MAX_TAGS)) tested.add(tag(test.phone), start = 6)
         if (phones.size > MAX_TAGS) {
-            tested.add(label(launcher, "+${phones.size - MAX_TAGS}", 13f, Factorio.FAINT), start = 8)
+            tested.add(label(launcher, "+${phones.size - MAX_TAGS}", 13f, Cccp.FAINT), start = 8)
         }
         footer.text = footer(driver, entry, downloaded)
     }
@@ -217,20 +217,20 @@ class DriverDetails(private val launcher: LauncherActivity) {
         val entry = driver.entry
         when {
             entry != null -> {
-                byline.add(label(launcher, "by ", 13f, Factorio.FAINT))
+                byline.add(label(launcher, "by ", 13f, Cccp.FAINT))
                 byline.add(link(launcher, entry.madeBy, entry.source, 13f))
                 if (entry.mesa.isNotEmpty() && entry.version != entry.mesa) {
-                    byline.add(label(launcher, " · on Mesa ${entry.mesa.substringBefore('-')}", 13f, Factorio.FAINT))
+                    byline.add(label(launcher, " · on Mesa ${entry.mesa.substringBefore('-')}", 13f, Cccp.FAINT))
                 }
             }
             // MaliBridge's licence asks for this credit wherever the app shows credits.
             Drivers.isPhone(driver.id) -> byline.add(link(launcher, "Uses MaliBridge by ASEbrahim", MALIBRIDGE, 13f))
-            else -> byline.add(label(launcher, "Imported from ${driver.file}", 13f, Factorio.FAINT).capped(1))
+            else -> byline.add(label(launcher, "Imported from ${driver.file}", 13f, Cccp.FAINT).capped(1))
         }
     }
 
     private fun tag(text: String) = label(launcher, text, 13f).apply {
-        setBackgroundColor(Factorio.INSET_LIGHT)
+        setBackgroundColor(Cccp.INSET_LIGHT)
         pad(9, 2)
     }
 
@@ -256,7 +256,7 @@ class DriverDetails(private val launcher: LauncherActivity) {
                     showRunning(driver, driver.id == Drivers.chosen(launcher))
                 })
             })
-            if (setting.about.isNotEmpty()) checkboxes.add(label(launcher, setting.about, 13f, Factorio.FAINT))
+            if (setting.about.isNotEmpty()) checkboxes.add(label(launcher, setting.about, 13f, Cccp.FAINT))
         }
         checkboxes.shown = checkboxes.isNotEmpty()
         options.setText(DriverRecords(launcher).options(driver.id))

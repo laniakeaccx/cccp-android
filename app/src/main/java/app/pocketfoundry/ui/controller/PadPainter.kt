@@ -10,7 +10,7 @@ import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.Shader
 import app.pocketfoundry.core.controller.DpadDir
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.GuiSheet
 import app.pocketfoundry.ui.kit.Tone
 import app.pocketfoundry.ui.kit.dp
@@ -28,15 +28,15 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Factorio.font(context, 700)
+        typeface = Cccp.font(context, 700)
     }
     private val note = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.LEFT
-        typeface = Factorio.font(context, 600)
+        typeface = Cccp.font(context, 600)
         color = NOTE
     }
     val glass = Glass(context)
-    private val sprite = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val sprite = Paint()
     private val path = Path()
     private val point = PointF()
     private val signs = HashMap<KeyIcon, Path>()
@@ -172,9 +172,9 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
         val pad = s * if (sheet != null) 0.18f else 0.1f
         rect.set(box.left - pad, box.top - pad, box.right + pad, box.bottom + pad)
         if (sheet != null) return sheet.frame.draw(canvas, rect, context.dp(GuiSheet.CORNER), sprite)
-        fill.color = Factorio.PANEL
+        fill.color = Cccp.PANEL
         canvas.drawRoundRect(rect, pad * 0.6f, pad * 0.6f, fill)
-        stroke.color = Factorio.FRAME
+        stroke.color = Cccp.FRAME
         stroke.strokeWidth = pad * 0.8f
         canvas.drawRoundRect(rect, pad * 0.6f, pad * 0.6f, stroke)
     }
@@ -188,12 +188,12 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
 
     fun letter(canvas: Canvas, label: String, x: Float, y: Float, size: Float, colour: Int) {
         text.color = colour
-        text.textSize = size
-        canvas.drawText(label, x, y - (text.descent() + text.ascent()) / 2, text)
+        text.textSize = size * FACE
+        canvas.drawText(label, x, y + text.textSize / 4, text)
     }
 
     fun textWidth(label: String, size: Float): Float {
-        text.textSize = size
+        text.textSize = size * FACE
         return text.measureText(label)
     }
 
@@ -272,8 +272,9 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
         val knobX = if (active) c.knobX else x
         val knobY = if (active) c.knobY else y
         val knob = r * KNOB
-        shaded(wellShade, wellY - r, wellY + r, Factorio.FRAME, edge() * 1.6f) { canvas.drawCircle(wellX, wellY, r, it) }
-        bevelSlot(pressed, knobY - knob, knobY + knob) { canvas.drawCircle(knobX, knobY, knob, it) }
+        shaded(wellShade, wellY - r, wellY + r, Cccp.FRAME, edge() * 1.6f) { canvas.drawCircle(wellX, wellY, r, it) }
+        rect.set(knobX - knob, knobY - knob, knobX + knob, knobY + knob)
+        bevelSlot(pressed, knobY - knob, knobY + knob) { canvas.drawRoundRect(rect, knob * 0.12f, knob * 0.12f, it) }
         circled(canvas, c.label, knobX, knobY, knob, glyphColour(pressed))
     }
 
@@ -300,17 +301,14 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
         val colour = glyphColour(pressed)
         if (c.pill) {
             rect.set(x - 2 * r, y - r, x + 2 * r, y + r)
-            bevelSlot(pressed, rect.top, rect.bottom) { canvas.drawRoundRect(rect, r * 0.2f, r * 0.2f, it) }
-            rect.inset(r * 0.32f, r * 0.32f)
-            icon.color = colour
-            icon.strokeWidth = r * 0.1f
-            canvas.drawRoundRect(rect, r * 0.16f, r * 0.16f, icon)
-            return letter(canvas, c.label, x, y, r * 0.78f, colour)
+            bevelSlot(pressed, rect.top, rect.bottom) { canvas.drawRoundRect(rect, r * 0.08f, r * 0.08f, it) }
+            return letter(canvas, c.label, x, y, r * 0.95f, colour)
         }
-        bevelSlot(pressed, y - r, y + r) { canvas.drawCircle(x, y, r, it) }
+        rect.set(x - r, y - r, x + r, y + r)
+        bevelSlot(pressed, y - r, y + r) { canvas.drawRoundRect(rect, r * 0.12f, r * 0.12f, it) }
         val glyph = c.icon ?: return circled(canvas, c.label, x, y, r, colour)
-        ring(canvas, x, y, r, colour)
-        icon.strokeWidth = r * 0.09f
+        icon.color = colour
+        icon.strokeWidth = r * 0.12f
         when (glyph) {
             Icon.VIEW -> {
                 val s = r * 0.24f
@@ -367,7 +365,7 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
 
     private fun drawTrackpadBox(canvas: Canvas, x: Float, y: Float, r: Float) {
         rect.set(x - r * Kind.Trackpad.HALF_WIDTH, y - r, x + r * Kind.Trackpad.HALF_WIDTH, y + r)
-        fill.color = Factorio.INSET_DARK
+        fill.color = Cccp.INSET_DARK
         canvas.drawRoundRect(rect, r * 0.22f, r * 0.22f, fill)
         stroke.color = EDGE
         stroke.strokeWidth = edge() * 1.6f
@@ -375,7 +373,7 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
     }
 
     private inline fun bevelSlot(pressed: Boolean, top: Float, bottom: Float, shape: (Paint) -> Unit) {
-        if (pressed) shaded(bevelPressed, top, bottom, Tone.ORANGE.dark, edge(), shape)
+        if (pressed) shaded(bevelPressed, top, bottom, INK_ON_DARK, edge(), shape)   // lit, with a gold rim
         else shaded(bevelIdle, top, bottom, BEVEL_EDGE, edge(), shape)
     }
 
@@ -392,9 +390,9 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
         shape(stroke)
     }
 
-    private fun edge() = layout.frame * 0.003f
+    private fun edge() = layout.frame * 0.005f
     private fun px(n: Float) = n * layout.frame / ControlSprites.DESIGN_FRAME
-    private fun glyphColour(pressed: Boolean) = if (pressed) INK else GLYPH
+    private fun glyphColour(pressed: Boolean) = if (pressed) INK_ON_DARK else GLYPH
 
     private fun armRect(dir: DpadDir, x: Float, y: Float, arm: Float, near: Float, far: Float) = when (dir) {
         DpadDir.UP -> rect.set(x - arm, y - far, x + arm, y - near)
@@ -415,49 +413,43 @@ class PadPainter(private val context: Context, private val layout: PadLayout) {
         canvas.drawPath(path, fill)
     }
 
-    private fun ring(canvas: Canvas, x: Float, y: Float, r: Float, colour: Int) {
-        icon.color = colour
-        icon.strokeWidth = r * 0.1f
-        canvas.drawCircle(x, y, r * 0.6f, icon)
-    }
-
     private fun circled(canvas: Canvas, label: String, x: Float, y: Float, r: Float, colour: Int) {
-        ring(canvas, x, y, r, colour)
-        letter(canvas, label, x, y, if (label.length == 1) r * 0.78f else r * 0.56f, colour)
+        letter(canvas, label, x, y, if (label.length == 1) r * 1.1f else r * 0.8f, colour)
     }
 
     companion object {
         /** Measured on controls.py's keycap render. */
+        private const val FACE = 1.5f
         private const val CAP_TOP = 0.57f
         private const val CAP_WALLS = 0.43f
         private const val LETTER_SIZE = 1.25f
         private const val WORD_SIZE = 1.05f
         private const val MODIFIER_SIZE = 0.62f
-        const val INK_ON_LIGHT = 0xFF2A2926.toInt()
-        const val INK_ON_DARK = 0xFFEDEBE6.toInt()
-        private const val CHIP = 0x10FFFFFF
-        private const val CHIP_TOP = 0xFFF3AA42.toInt()
-        private const val CHIP_BOTTOM = 0xFFE08C22.toInt()
-        private const val CHIP_LIT = 0xFFFFE2AA.toInt()
-        private const val LED_OFF = 0xFF141312.toInt()
-        private const val LED_EDGE = 0x21FFFFFF
-        private const val LED_ON = 0xFFFFF4D6.toInt()
-        private const val LED_RIM = 0x967A440A.toInt()
+        const val INK_ON_LIGHT = 0xFF0C1427.toInt()
+        const val INK_ON_DARK = 0xFFFCD113.toInt()
+        private const val CHIP = 0x206C76A8
+        private const val CHIP_TOP = 0xFFFCD113.toInt()
+        private const val CHIP_BOTTOM = 0xFFD2A325.toInt()
+        private const val CHIP_LIT = 0xFFFFFF9E.toInt()
+        private const val LED_OFF = 0xFF0C1427.toInt()
+        private const val LED_EDGE = 0x216C76A8
+        private const val LED_ON = 0xFFFFFF9E.toInt()
+        private const val LED_RIM = 0x9648280A.toInt()
         private const val CAPTION_SHADOW = 0x96000000.toInt()
-        private const val NOTE = 0xD6EDEBE6.toInt()
-        private const val BRACKET = 0xFFE9982F.toInt()
-        private const val BRACKET_UNDER = 0xAB14100A.toInt()
+        private const val NOTE = 0xD6F3E9C0.toInt()
+        private const val BRACKET = 0xFFFCD113.toInt()
+        private const val BRACKET_UNDER = 0xAB181C37.toInt()
         private const val LABEL_WIDTH = 0.82f
         private const val PRESS_DROP = 0.05f
-        const val GLYPH = 0xFF80CEF0.toInt()
-        const val INK = 0xFF1E1E1E.toInt()
-        const val LIGHT = 0xFFE8E6E3.toInt()
-        private const val EDGE = 0xFF090909.toInt()
-        private val BEVEL_IDLE = intArrayOf(0xFF6B6A6B.toInt(), 0xFF6B6A6B.toInt(), 0xFF474647.toInt(), 0xFF2B2A2B.toInt())
-        private val BEVEL_PRESSED = intArrayOf(Tone.ORANGE.light, Tone.ORANGE.light, Tone.ORANGE.face, 0xFFC4802C.toInt())
+        const val GLYPH = 0xFFFCD113.toInt()
+        const val INK = 0xFF0C1427.toInt()
+        const val LIGHT = 0xFFF3E9C0.toInt()
+        private const val EDGE = 0xFF181C37.toInt()
+        private val BEVEL_IDLE = intArrayOf(0xFF1B253A.toInt(), 0xFF0C1427.toInt(), 0xFF0C1427.toInt(), 0xFF0C1427.toInt())
+        private val BEVEL_PRESSED = intArrayOf(0xFF46578A.toInt(), 0xFF39486F.toInt(), 0xFF39486F.toInt(), 0xFF39486F.toInt())
         private val BEVEL_STOPS = floatArrayOf(0f, 0.06f, 0.09f, 1f)
-        private const val BEVEL_EDGE = 0xFF121112.toInt()
-        private val WELL_SHADE = intArrayOf(0xE0000000.toInt(), 0xA0242324.toInt(), 0xA0242324.toInt())
+        private const val BEVEL_EDGE = 0xFF6C76A8.toInt()
+        private val WELL_SHADE = intArrayOf(0xE0000000.toInt(), 0xA0181C37.toInt(), 0xA0181C37.toInt())
         private val WELL_STOPS = floatArrayOf(0f, 0.14f, 1f)
         private const val DPAD_HUB = 0x66000000
         private const val KNOB = 0.42f

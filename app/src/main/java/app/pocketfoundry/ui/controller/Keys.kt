@@ -1,15 +1,15 @@
 package app.pocketfoundry.ui.controller
 
+import android.os.SystemClock
 import android.view.KeyEvent
 import app.pocketfoundry.core.controller.DpadDir
+import app.pocketfoundry.core.system.mainHandler
 import kotlin.math.abs
 
 object KeySets {
     const val PAD = "pad"
     const val GAME = "game"
-    const val WINDOW = "window"
-    const val MAP = "map"
-    val BUILT_IN = mapOf(GAME to "In game", WINDOW to "Inventory", MAP to "Map")
+    val BUILT_IN = mapOf(GAME to "In game")
     const val OWN = "set-"
 
     fun next(current: String, target: String) = if (target == GAME || current == target) GAME else target
@@ -146,14 +146,28 @@ object KeyNames {
 }
 
 /** Two keys can both hold Ctrl (a latched Ctrl and Undo's Ctrl+Z). */
-class KeyOut(private val send: (code: Int, down: Boolean) -> Unit) {
+class KeyOut(private val now: () -> Long = { SystemClock.uptimeMillis() },
+             private val schedule: (Runnable, Long) -> Unit = { runnable, delay -> mainHandler.postDelayed(runnable, delay) },
+             private val cancel: (Runnable) -> Unit = { mainHandler.removeCallbacks(it) },
+             private val send: (code: Int, down: Boolean) -> Unit) {
     private val held = LinkedHashMap<Int, Int>()
+    private val pressedAt = HashMap<Int, Long>()
+    /** A game that polls its keys once a frame misses a tap that is gone by then: the release waits for its turn. */
+    private val lateRelease = HashMap<Int, Runnable>()
 
     fun press(codes: IntArray) {
         for (code in codes) {
             val count = held[code] ?: 0
             held[code] = count + 1
-            if (count == 0) send(code, true)
+            if (count == 0) {
+                // A release still waiting goes first, so that this press is a new one.
+                lateRelease.remove(code)?.let {
+                    cancel(it)
+                    send(code, false)
+                }
+                pressedAt[code] = now()
+                send(code, true)
+            }
         }
     }
 
@@ -164,7 +178,7 @@ class KeyOut(private val send: (code: Int, down: Boolean) -> Unit) {
             if (count > 1) held[code] = count - 1
             else {
                 held.remove(code)
-                send(code, false)
+                sendUp(code)
             }
         }
     }
@@ -172,12 +186,38 @@ class KeyOut(private val send: (code: Int, down: Boolean) -> Unit) {
     fun releaseAll() {
         val codes = held.keys.toList()
         held.clear()
+        pressedAt.clear()
+        for ((code, later) in lateRelease.toList()) {
+            cancel(later)
+            send(code, false)
+        }
+        lateRelease.clear()
         for (i in codes.indices.reversed()) send(codes[i], false)
     }
 
     fun isHeld(code: Int) = code in held
 
     fun heldButtons(): IntArray = held.keys.filter(KeyNames::isMouse).toIntArray()
+
+    private fun sendUp(code: Int) {
+        val wait = (pressedAt[code] ?: 0L) + MIN_HOLD_MS - now()
+        if (wait <= 0) {
+            pressedAt.remove(code)
+            send(code, false)
+            return
+        }
+        val later = Runnable {
+            lateRelease.remove(code)
+            pressedAt.remove(code)
+            send(code, false)
+        }
+        lateRelease[code] = later
+        schedule(later, wait)
+    }
+
+    private companion object {
+        const val MIN_HOLD_MS = 50L
+    }
 }
 
 object Keys {
@@ -204,85 +244,47 @@ object Keys {
     private fun inDrawer(drawer: String, vararg sets: String) = sets.associateWith { Place(0f, 0f, drawer) }
     private fun at(x: Float, y: Float, vararg sets: String) = sets.associateWith { Place(x, y) }
 
-    private fun digit(n: Int) = key("$n", "$n", KeyEvent.KEYCODE_0 + n,
-                                    places = inDrawer(NUMBERS, KeySets.GAME, KeySets.WINDOW))
-
-    // Factorio's own panels are the minimap at the top right, the shortcut bar and the quickbar along the bottom and
-    // the weapons at the bottom left (a 3168 × 1440 frame on a vivo X200 Ultra).
+    // Cortex Command's own scheme, "Mouse + WASD": the mouse aims, left click fires, right click holds the pie menu,
+    // W jumps, Ctrl crouches, Shift runs, Q and E cycle, R reloads, F picks up, G drops, 1 and 2 change weapon.
+    // On the game itself a tap clicks, a drag aims and fires, a long press holds the right button, two fingers are Esc.
     private const val OWN_SETS = "*"
     private const val ROW_Y = 0.0799f
-    private const val LEFT_X = 0.2273f
-    private const val RIGHT_X = 0.6992f
-    private const val RIGHTMOST_X = 0.7592f
-    private const val UPPER_Y = 0.611f
-    private const val LOWER_Y = 0.7465f
-    private const val BOTTOM_Y = 0.9278f
+    private const val EDGE_X = 0.935f
+    private const val NEAR_X = 0.30f
 
     val catalog: List<Def> = listOf(
-        key("esc", "Menu", KeyEvent.KEYCODE_ESCAPE, shows = KeySets.GAME,
-            places = at(0.2399f, ROW_Y, KeySets.GAME, KeySets.MAP)),
-        key("e", "Inventory", KeyEvent.KEYCODE_E, shows = KeySets.WINDOW,
-            places = at(RIGHT_X, UPPER_Y, KeySets.GAME, KeySets.MAP)),
-        key("m", "Map", KeyEvent.KEYCODE_M, shows = KeySets.MAP,
-            places = at(0.2999f, ROW_Y, KeySets.GAME, KeySets.MAP)),
-        key("t", "Research", KeyEvent.KEYCODE_T, shows = KeySets.WINDOW,
-            places = at(0.3598f, ROW_Y, KeySets.GAME, KeySets.MAP)),
-        key("p", "Production", KeyEvent.KEYCODE_P, shows = KeySets.WINDOW),
-        key("l", "Logistics", KeyEvent.KEYCODE_L, shows = KeySets.WINDOW),
-        key("o", "Trains", KeyEvent.KEYCODE_O, shows = KeySets.WINDOW),
-        key("b", "Blueprints", KeyEvent.KEYCODE_B, shows = KeySets.WINDOW),
-        // E again closes the inventory.
-        key("close", "Close", KeyEvent.KEYCODE_E, shows = KeySets.WINDOW,
-            places = at(0.2109f, BOTTOM_Y, KeySets.WINDOW)),
-        key("q", "Pipette", KeyEvent.KEYCODE_Q, places = at(RIGHT_X, LOWER_Y, KeySets.GAME)),
-        key("r", "Rotate", KeyEvent.KEYCODE_R, places = at(RIGHTMOST_X, LOWER_Y, KeySets.GAME)),
-        key("shift", "Shift", KeyEvent.KEYCODE_SHIFT_LEFT, units = 1.5f, latch = true,
-            places = at(LEFT_X, LOWER_Y, KeySets.GAME) + at(0.047f, BOTTOM_Y, KeySets.WINDOW)),
-        key("ctrl", "Ctrl", KeyEvent.KEYCODE_CTRL_LEFT, units = 1.5f, latch = true,
-            places = at(LEFT_X, UPPER_Y, KeySets.GAME) + at(0.136f, BOTTOM_Y, KeySets.WINDOW)),
-        key("alt", "Details", KeyEvent.KEYCODE_ALT_LEFT,
-            places = inDrawer(DRAWER, KeySets.GAME, KeySets.MAP)),
-        key("h", "Flip across", KeyEvent.KEYCODE_H),
-        key("v", "Flip down", KeyEvent.KEYCODE_V),
-        key("f", "Pick up", KeyEvent.KEYCODE_F, places = at(RIGHTMOST_X, UPPER_Y, KeySets.GAME)),
-        key("z", "Drop", KeyEvent.KEYCODE_Z, places = inDrawer(DRAWER, KeySets.GAME)),
-        key("x", "Quickbar row", KeyEvent.KEYCODE_X, places = inDrawer(DRAWER, KeySets.GAME)),
-        key("undo", "Undo", KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_Z,
-            places = inDrawer(DRAWER, KeySets.GAME, KeySets.MAP)),
-        key("redo", "Redo", KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_Y),
-        key("cut", "Cut", KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_X),
-        key("copy", "Copy", KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_C,
-            places = inDrawer(DRAWER, KeySets.GAME, KeySets.MAP)),
-        key("paste", "Paste", KeyEvent.KEYCODE_CTRL_LEFT, KeyEvent.KEYCODE_V,
-            places = inDrawer(DRAWER, KeySets.GAME, KeySets.MAP)),
-        key("space", "Shoot", KeyEvent.KEYCODE_SPACE, units = 2f,
-            places = inDrawer(DRAWER, KeySets.GAME)),
-        key("c", "Next weapon", KeyEvent.KEYCODE_C),
-        Def("stick", Kind.KeyStick, "Stick", icon = KeyIcon.STICK, size = STICK,
-            places = at(0.095f, 0.66f, KeySets.GAME, KeySets.MAP, OWN_SETS)),
-        Def("trackpad", Kind.Trackpad, "Trackpad", units = Kind.Trackpad.HALF_WIDTH, size = TRACKPAD,
-            places = at(0.6921f, 0.41f, KeySets.GAME)),
-    ) + (1..9).map(::digit) + listOf(
-        key("backspace", "Backspace", KeyEvent.KEYCODE_DEL,
-            places = inDrawer(NUMBERS, KeySets.GAME, KeySets.WINDOW)),
-        digit(0),
-        key("enter", "Enter", KeyEvent.KEYCODE_ENTER,
-            places = inDrawer(NUMBERS, KeySets.GAME, KeySets.WINDOW)),
-        key("console", "Console", KeyEvent.KEYCODE_GRAVE),
-        key("mouse-left", "Left click", KeyNames.MOUSE_LEFT),
-        key("mouse-right", "Right click", KeyNames.MOUSE_RIGHT),
+        key("esc", "Menu", KeyEvent.KEYCODE_ESCAPE, places = at(0.44f, ROW_Y, KeySets.GAME)),
+        Def("stick", Kind.KeyStick, "Move", icon = KeyIcon.STICK, size = STICK,
+            places = at(0.095f, 0.66f, KeySets.GAME, OWN_SETS)),
+        key("jump", "Jump", KeyEvent.KEYCODE_W, places = at(NEAR_X, 0.36f, KeySets.GAME)),
+        key("shift", "Run", KeyEvent.KEYCODE_SHIFT_LEFT, latch = true, places = at(NEAR_X, 0.54f, KeySets.GAME)),
+        key("ctrl", "Crouch", KeyEvent.KEYCODE_CTRL_LEFT, places = at(NEAR_X, 0.72f, KeySets.GAME)),
+        key("q", "Previous", KeyEvent.KEYCODE_Q, places = at(EDGE_X, 0.46f, KeySets.GAME)),
+        key("e", "Next", KeyEvent.KEYCODE_E, places = at(EDGE_X, 0.60f, KeySets.GAME)),
+        key("r", "Reload", KeyEvent.KEYCODE_R, places = at(EDGE_X, 0.74f, KeySets.GAME)),
+        key("f", "Pick up", KeyEvent.KEYCODE_F, places = at(EDGE_X, 0.88f, KeySets.GAME)),
+        key("g", "Drop", KeyEvent.KEYCODE_G, places = inDrawer(DRAWER, KeySets.GAME)),
+        key("1", "Last weapon", KeyEvent.KEYCODE_1, places = inDrawer(DRAWER, KeySets.GAME)),
+        key("2", "Next weapon", KeyEvent.KEYCODE_2, places = inDrawer(DRAWER, KeySets.GAME)),
+        key("mouse-left", "Fire", KeyNames.MOUSE_LEFT, places = inDrawer(DRAWER, KeySets.GAME)),
+        key("mouse-right", "Pie menu", KeyNames.MOUSE_RIGHT, places = inDrawer(DRAWER, KeySets.GAME)),
+        key("enter", "Enter", KeyEvent.KEYCODE_ENTER, places = inDrawer(DRAWER, KeySets.GAME)),
+        key("v", "Hotkey V", KeyEvent.KEYCODE_V),
+        key("b", "Hotkey B", KeyEvent.KEYCODE_B),
+        key("x", "Hotkey X", KeyEvent.KEYCODE_X),
+        key("o", "Hotkey O", KeyEvent.KEYCODE_O),
+        key("tab", "Tab", KeyEvent.KEYCODE_TAB),
         key("mouse-middle", "Middle click", KeyNames.MOUSE_MIDDLE),
         Def("keyboard", Kind.ToolKey(Tool.KEYBOARD), "Keyboard", icon = KeyIcon.KEYBOARD,
-            places = inDrawer(DRAWER, KeySets.GAME, KeySets.MAP, OWN_SETS)),
+            places = inDrawer(DRAWER, KeySets.GAME, OWN_SETS)),
         Def("edit", Kind.ToolKey(Tool.ADJUST), "Edit keys", icon = KeyIcon.EDIT,
-            places = inDrawer(DRAWER, KeySets.GAME, KeySets.MAP, OWN_SETS)),
+            places = inDrawer(DRAWER, KeySets.GAME, OWN_SETS)),
         Def("hide", Kind.ToolKey(Tool.HIDE), "Hide keys", icon = KeyIcon.HIDE,
-            places = inDrawer(DRAWER, KeySets.GAME, KeySets.MAP, OWN_SETS)),
+            places = inDrawer(DRAWER, KeySets.GAME, OWN_SETS)),
         Def(DRAWER, Kind.Drawer(), "More", icon = KeyIcon.DOTS,
-            places = at(0.4198f, ROW_Y, KeySets.GAME, KeySets.MAP, OWN_SETS)),
-        // A phone's numpad: 1 2 3, 4 5 6, 7 8 9, then Backspace, 0 and Enter.
-        Def(NUMBERS, Kind.Drawer(columns = 3), "Numbers", label = "123",
-            places = at(0.4797f, ROW_Y, KeySets.GAME) + at(0.2715f, BOTTOM_Y, KeySets.WINDOW)),
+            places = at(0.56f, ROW_Y, KeySets.GAME, OWN_SETS)),
+        Def("trackpad", Kind.Trackpad, "Trackpad", units = Kind.Trackpad.HALF_WIDTH, size = TRACKPAD,
+            places = at(0.62f, 0.50f, KeySets.GAME)),
     )
 
     fun controls(set: String, trackpad: Boolean = false): List<Control> = catalog.map { def ->
@@ -322,7 +324,6 @@ object Keys {
     }
 
     const val DRAWER = "more"
-    const val NUMBERS = "123"
     /** The drawer holds the way into the editor, and the editor's tools are in it. */
     fun kept(c: Control) = c.id == DRAWER || c.kind is Kind.ToolKey
 

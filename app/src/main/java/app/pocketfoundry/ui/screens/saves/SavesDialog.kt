@@ -13,7 +13,7 @@ import app.pocketfoundry.core.saves.Saves
 import app.pocketfoundry.core.system.Paths
 import app.pocketfoundry.core.system.background
 import app.pocketfoundry.ui.kit.Arrow
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.MATCH
 import app.pocketfoundry.ui.kit.SelectableList
@@ -43,8 +43,8 @@ class SavesDialog(private val launcher: LauncherActivity) {
     private var viewing: File? = null
 
     private val name = heading(launcher, "", 20f).capped(1)
-    private val facts = label(launcher, "", 14f, Factorio.MUTED).capped(2)
-    private val noPicture = label(launcher, "This save has no picture.", 14f, Factorio.FAINT)
+    private val facts = label(launcher, "", 14f, Cccp.MUTED).capped(2)
+    private val noPicture = label(launcher, "This save has no picture.", 14f, Cccp.FAINT)
     private val picture = SavePicture(launcher, sample = 2, MATCH, missing = noPicture)
     private val status = statusLine(launcher)
 
@@ -79,7 +79,7 @@ class SavesDialog(private val launcher: LauncherActivity) {
         list.clear()
         if (saves.isEmpty()) list.addNote("No saves yet. Import brings in saves from elsewhere.")
         for (save in saves) {
-            list.addRow(save, save.nameWithoutExtension, label(launcher, whenSavedShort(launcher, save), 13f, Factorio.NOTE_ON_GREY, 600))
+            list.addRow(save, save.nameWithoutExtension, label(launcher, whenSavedShort(launcher, save), 13f, Cccp.FAINT, 600))
         }
         view(select?.takeIf { it in list } ?: saves.firstOrNull())
     }
@@ -126,7 +126,7 @@ class SavesDialog(private val launcher: LauncherActivity) {
 
     private fun import(uris: List<Uri>) = job {
         when (val added = Saves.import(launcher, uris)) {
-            0 -> "Nothing new: those are already here, or aren't Factorio saves."
+            0 -> "Nothing new: those are already here, or aren't Cortex Command saves."
             1 -> "Added 1 save."
             else -> "Added $added saves."
         }

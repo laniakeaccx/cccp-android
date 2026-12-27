@@ -54,9 +54,9 @@ class Glass(private val context: Context) {
     private companion object {
         const val RADIUS_DP = 9f
         const val RIM_DP = 0.8f
-        const val TOP = 0xE2363533.toInt()
-        const val BOTTOM = 0xEE2A2928.toInt()
-        const val RIM_LIT = 0x45FFFFFF
+        const val TOP = 0xE20C1427.toInt()
+        const val BOTTOM = 0xEE16203A.toInt()
+        const val RIM_LIT = 0x666C76A8
         const val RIM_SHADE = 0x6E000000
         const val SHADOW = 0x59000000
         const val SHADOW_BLUR_DP = 7.5f

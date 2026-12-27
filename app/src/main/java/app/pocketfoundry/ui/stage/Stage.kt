@@ -46,8 +46,8 @@ class Stage(context: Context, private val paths: Paths) : View(context), Choreog
 
     private class Wanted(val scene: Scene, val dim: Float, val saturate: Float)
 
-    private val welcome = Blueprint(welcome = true)
-    private val importing = Blueprint(welcome = false)
+    private val welcome = TitleScene(null, true)
+    private val importing = TitleScene(null, false)
     private var factory: Drawing? = null
     private var loadingFactory = false
     private val layers = ArrayList<Layer>()
@@ -87,7 +87,7 @@ class Stage(context: Context, private val paths: Paths) : View(context), Choreog
     }
 
     fun progress(value: Int) {
-        importing.percent = value
+        // The percent shows in the import panel; the backdrop just drifts.
     }
 
     fun pause() {
@@ -112,7 +112,7 @@ class Stage(context: Context, private val paths: Paths) : View(context), Choreog
     private fun loadFactory() {
         if (loadingFactory) return
         loadingFactory = true
-        background("stage", { Factory(paths.baseGraphics) }) { result ->
+        background("stage", { TitleScene(paths.gameDataFolder, true) }) { result ->
             val loaded = result.onFailure { Log.w(TAG, "The factory can't be drawn: $it") }.getOrNull()
             if (released) {
                 loaded?.release()
@@ -183,7 +183,7 @@ class Stage(context: Context, private val paths: Paths) : View(context), Choreog
     }
 
     companion object {
-        const val BACKGROUND = 0xFF091726.toInt()
+        const val BACKGROUND = 0xFF04060E.toInt()
         private const val FADE_MS = 800L
         private const val SATURATION_STEPS = 32
 

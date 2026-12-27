@@ -9,7 +9,7 @@ import app.pocketfoundry.core.system.CpuClocks
 import app.pocketfoundry.core.system.appVersion
 import app.pocketfoundry.core.system.background
 import app.pocketfoundry.core.system.mainHandler
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.Progress
 import app.pocketfoundry.ui.kit.add
@@ -29,14 +29,14 @@ class BenchmarkDialog(private val launcher: LauncherActivity) {
         var copyText: String? = null
         val progress = Progress(launcher)
         val ups = heading(launcher, "", 24f)
-        val runs = label(launcher, "", 14f, Factorio.MUTED)
-        val clocks = label(launcher, "", 14f, Factorio.MUTED)
+        val runs = label(launcher, "", 14f, Cccp.MUTED)
+        val clocks = label(launcher, "", 14f, Cccp.MUTED)
         val result = stack(launcher, Frame.SHALLOW, padding = 12, gap = 4) {
             add(ups)
             add(runs)
             add(clocks)
         }
-        val copy = button(launcher, "Copy") { copyText?.let { launcher.copy("Pocket Foundry benchmark", it) } }
+        val copy = button(launcher, "Copy") { copyText?.let { launcher.copy("Cortex Command benchmark", it) } }
         copy.isEnabled = false
         launcher.host.show("Benchmark: ${save.nameWithoutExtension}", WIDTH, "Close", copy,
                            onDismiss = { stopped.set(true) }) {
@@ -83,11 +83,11 @@ class BenchmarkDialog(private val launcher: LauncherActivity) {
             "cores ${it.cores} allowed ${ghz(it.allowedKhz)}-${ghz(it.mostAllowedKhz)} of ${ghz(it.topKhz)} GHz"
         }
         return listOfNotNull(
-            String.format(Locale.ROOT, "Factorio benchmark: %s, %.1f UPS (best of %d × %d updates, no mods)",
+            String.format(Locale.ROOT, "Cortex Command benchmark: %s, %.1f UPS (best of %d × %d updates, no mods)",
                           r.save, r.ups, Benchmark.RUNS, Benchmark.TICKS),
             "${Phone.label}, Android ${Build.VERSION.RELEASE}",
-            GameImport.installedVersion(launcher)?.let { "Factorio $it" },
-            "Pocket Foundry ${launcher.appVersion()}",
+            GameImport.installedVersion(launcher)?.let { "Cortex Command $it" },
+            "Cortex Command ${launcher.appVersion()}",
             held.ifEmpty { null },
         ).joinToString(" · ")
     }

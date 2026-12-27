@@ -61,11 +61,6 @@ class OverlayView(context: Context, private val sampler: StatsSource) : View(con
             }
             resize()
         }
-    var aside = false
-        set(value) {
-            field = value
-            invalidate()
-        }
     var keys = false
         set(value) {
             field = value
@@ -150,7 +145,7 @@ class OverlayView(context: Context, private val sampler: StatsSource) : View(con
         setMeasuredDimension(boxWidth + padLeft + padRight, boxHeight + padTop + padBottom)
 
     override fun bounds(out: RectF) {
-        if (isShown && width > 0 && !aside) {
+        if (isShown && width > 0) {
             out.set(left.toFloat() + padLeft, top.toFloat() + padTop, 0f, 0f)
             out.right = out.left + boxWidth
             out.bottom = out.top + boxHeight
@@ -210,7 +205,7 @@ class OverlayView(context: Context, private val sampler: StatsSource) : View(con
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (aside || rows.isEmpty()) return
+        if (rows.isEmpty()) return
         canvas.withTranslation(padLeft.toFloat(), padTop.toFloat()) {
             val suffix = if (keys) "-k" else ""
             val rendered = if (look == OverlayStyle.PANEL && rows.size == 1) sprites?.getOrLoad("fps-panel$suffix") else null

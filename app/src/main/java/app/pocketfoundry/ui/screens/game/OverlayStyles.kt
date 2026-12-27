@@ -9,21 +9,21 @@ import app.pocketfoundry.core.game.FrameRate
 import app.pocketfoundry.core.stats.Stat
 import app.pocketfoundry.core.stats.StatsSampler.Row
 import app.pocketfoundry.core.system.Settings
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Tone
 import kotlin.math.ceil
 
 internal class OverlayPaints(context: Context) {
     var unit = 1f
         private set
-    val number = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Factorio.font(context, 700) }
+    val number = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Cccp.font(context, 700) }
     val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Factorio.MUTED
-        typeface = Factorio.font(context, 600)
+        color = Cccp.MUTED
+        typeface = Cccp.font(context, 600)
     }
     val detail = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Factorio.FAINT
-        typeface = Factorio.font(context, 600)
+        color = Cccp.FAINT
+        typeface = Cccp.font(context, 600)
         textAlign = Paint.Align.LEFT
     }
     val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -32,8 +32,8 @@ internal class OverlayPaints(context: Context) {
     }
     val bar = Paint(Paint.ANTI_ALIAS_FLAG)
     val speed = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Factorio.MUTED
-        typeface = Factorio.font(context, 600)
+        color = Cccp.MUTED
+        typeface = Cccp.font(context, 600)
         textAlign = Paint.Align.CENTER
     }
     val guide = Paint().apply { color = GUIDE }
@@ -55,7 +55,7 @@ internal class OverlayPaints(context: Context) {
     }
 
     fun tint(worrying: Boolean) {
-        number.color = if (worrying) Tone.ORANGE.light else Factorio.TEXT
+        number.color = if (worrying) Tone.ORANGE.light else Cccp.TEXT
         line.color = if (worrying) Tone.ORANGE.face else Tone.GREEN.light
         bar.color = line.color
     }

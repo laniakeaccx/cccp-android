@@ -22,7 +22,7 @@ import app.pocketfoundry.core.system.Paths
 import app.pocketfoundry.core.system.Settings
 import app.pocketfoundry.core.system.background
 import app.pocketfoundry.ui.kit.Arrow
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Progress
 import app.pocketfoundry.ui.kit.SelectableList
 import app.pocketfoundry.ui.kit.Tone
@@ -52,14 +52,14 @@ class DriverDialog(private val launcher: LauncherActivity) {
     private val removeButton = button(launcher, "Remove") { remove(viewing) }
     private val checkButton = button(launcher, "Check") { checkDriver(viewing) }
     private val importButton = button(launcher, "Import") { launcher.pickFiles { if (host.isOpen) import(it.first()) } }
-    private val status = statusLine(launcher, "Applies when Factorio next starts.")
+    private val status = statusLine(launcher, "Applies when Cortex Command next starts.")
     private val downloading = Progress(launcher)
 
     fun show() {
         status.shown = Session.inGame
         viewing = Drivers.chosen(launcher)
         val phone = listOfNotNull(Gpu.name, "Android ${Catalog.android}").joinToString(" · ")
-        val title = withNote(TITLE, phone, Factorio.FAINT, 15, gap = "   ")
+        val title = withNote(TITLE, phone, Cccp.FAINT, gap = "   ")
         host.show(title, WIDTH, "Close", importButton, removeButton, checkButton, useButton,
                   titleLongPress = ::toggleTestDrivers) {
             listAndDetails(list, LIST_WIDTH, details.view, PANES_HEIGHT)
@@ -93,9 +93,9 @@ class DriverDialog(private val launcher: LauncherActivity) {
     }
 
     private fun downloadsOff() = row(launcher) {
-        val text = withNote("Downloads are off", "More drivers from GitHub, outside F-Droid's checks", NOTE, 12,
+        val text = withNote("Downloads are off", "More drivers from GitHub, outside F-Droid's checks", NOTE,
             gap = "\n")
-        add(label(launcher, text, 15f, Color.BLACK, 600), 0, WRAP, weight = 1f)
+        add(label(launcher, text, 15f, Cccp.TEXT, 600), 0, WRAP, weight = 1f)
         lateinit var turnOn: View
         turnOn = button(launcher, "Turn on", Tone.GREEN, Arrow.RIGHT, size = 15f) {
             turnOn.isEnabled = false
@@ -110,8 +110,8 @@ class DriverDialog(private val launcher: LauncherActivity) {
     }
 
     private fun nameAndVersion(driver: Driver): CharSequence =
-        SpannableStringBuilder(withNote(driver.name, Drivers.version(launcher, driver), NOTE, 12, gap = "\n")).apply {
-            setSpan(TypefaceSpan(Factorio.font(launcher, 400)), driver.name.length + 1, length,
+        SpannableStringBuilder(withNote(driver.name, Drivers.version(launcher, driver), NOTE, gap = "\n")).apply {
+            setSpan(TypefaceSpan(Cccp.font(launcher, 400)), driver.name.length + 1, length,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
@@ -228,7 +228,7 @@ class DriverDialog(private val launcher: LauncherActivity) {
 
     private companion object {
         const val TITLE = "Graphics driver"
-        const val NOTE = 0xFF2A2A2A.toInt()
+        const val NOTE = 0xFF8A92B0.toInt()
         const val WIDTH = 880
         const val LIST_WIDTH = 340
         const val PANES_HEIGHT = 330
@@ -250,9 +250,9 @@ internal class DriverState(val text: String, val face: Int, val ink: Int) {
                 driver.id == chosen -> DriverState("In use", Tone.GREEN.face, Tone.GREEN.dark)
                 outcome == Drivers.Outcome.DIDNT_START -> DriverState("Didn't start", Tone.RED.face, Tone.RED.dark)
                 outcome == Drivers.Outcome.FAILED -> DriverState("Failed", Tone.RED.face, Tone.RED.dark)
-                !downloaded && Drivers.toTry(driver) -> DriverState("To try", Factorio.BAR, TRY_INK)
+                !downloaded && Drivers.toTry(driver) -> DriverState("To try", Cccp.BAR, TRY_INK)
                 !downloaded -> DriverState(downloadSize(driver.entry) ?: "Download", CHIP, CHIP_INK)
-                Drivers.pending(context, driver.id) != null -> DriverState("Update", Factorio.LINK, UPDATE_INK)
+                Drivers.pending(context, driver.id) != null -> DriverState("Update", Cccp.LINK, UPDATE_INK)
                 else -> DriverState("Ready", CHIP, CHIP_INK)
             }
         }

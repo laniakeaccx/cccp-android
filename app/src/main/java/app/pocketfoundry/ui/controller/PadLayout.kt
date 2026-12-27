@@ -26,7 +26,6 @@ class PadLayout(private val context: Context, val keysMode: Boolean = false) {
         private set
     val allControls: List<Control> get() = sets.getValue(set)
     val setKeys get() = sets.keys.toList()
-    var onSwitch: ((String) -> Unit)? = null
 
     var shownControls = emptyList<Control>()
         private set
@@ -89,7 +88,6 @@ class PadLayout(private val context: Context, val keysMode: Boolean = false) {
         set = target
         openDrawer = null
         refreshShown()
-        onSwitch?.invoke(target)
     }
 
     fun toggleDrawer(drawer: Control) = if (openDrawer === drawer) closeDrawer() else showDrawer(drawer)

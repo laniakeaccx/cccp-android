@@ -12,8 +12,6 @@ import app.pocketfoundry.core.drivers.Drivers
 import app.pocketfoundry.core.drivers.Gpu
 import app.pocketfoundry.core.drivers.GraphicsDefaults
 import app.pocketfoundry.core.game.Session
-import app.pocketfoundry.core.logs.GameResults
-import app.pocketfoundry.core.logs.Reports
 import app.pocketfoundry.core.saves.GameFilesProvider
 import app.pocketfoundry.core.system.GITHUB
 import app.pocketfoundry.core.system.Paths
@@ -26,14 +24,13 @@ import app.pocketfoundry.core.system.Settings.Overlay
 import app.pocketfoundry.core.system.Settings.ScreenControls
 import app.pocketfoundry.core.system.Settings.SpriteQuality
 import app.pocketfoundry.core.system.Settings.Touch
-import app.pocketfoundry.core.system.WEBSITE
 import app.pocketfoundry.core.system.X11Prefs
 import app.pocketfoundry.LauncherActivity
 import app.pocketfoundry.core.system.appVersion
 import app.pocketfoundry.ui.kit.BUTTON_HEIGHT
 import app.pocketfoundry.ui.kit.Choice
 import app.pocketfoundry.ui.kit.Dropdown
-import app.pocketfoundry.ui.kit.Factorio
+import app.pocketfoundry.ui.kit.Cccp
 import app.pocketfoundry.ui.kit.Frame
 import app.pocketfoundry.ui.kit.MATCH
 import app.pocketfoundry.ui.kit.SMALL_HEIGHT
@@ -42,7 +39,6 @@ import app.pocketfoundry.ui.kit.WRAP
 import app.pocketfoundry.ui.kit.add
 import app.pocketfoundry.ui.kit.button
 import app.pocketfoundry.ui.kit.capped
-import app.pocketfoundry.ui.kit.buttonBar
 import app.pocketfoundry.ui.kit.checkBox
 import app.pocketfoundry.ui.kit.column
 import app.pocketfoundry.ui.kit.dpi
@@ -52,6 +48,7 @@ import app.pocketfoundry.ui.kit.label
 import app.pocketfoundry.ui.kit.link
 import app.pocketfoundry.ui.kit.panel
 import app.pocketfoundry.ui.kit.row
+import app.pocketfoundry.ui.kit.spacer
 import app.pocketfoundry.ui.kit.shown
 import app.pocketfoundry.ui.kit.stack
 import app.pocketfoundry.ui.kit.withNote
@@ -64,13 +61,9 @@ class SettingsScreen(private val launcher: LauncherActivity) {
     private val paths = Paths(launcher)
     private val x11 = X11Prefs(launcher)
     private val note = label(launcher, "Graphics but the frame rate, detailed logs and fast start change when " +
-                             "Factorio next starts.", 13f, Factorio.MUTED)
+                             "Cortex Command next starts.", 13f, Cccp.MUTED)
     private val fastStart = label(launcher, FAST_START, 15f)
-    private val shareResultsLabel = label(launcher, "", 15f)
     private val driverDownloadsLabel = label(launcher, "", 15f)
-    private val shareResults = checkBox(launcher, settings.shareResults == Consent.ON) { on ->
-        settings.shareResults = if (on) Consent.ON else Consent.OFF
-    }
     private val driverDownloads = checkBox(launcher, settings.driverDownloads == Consent.ON) { on ->
         if (on == (settings.driverDownloads == Consent.ON)) return@checkBox
         if (on) launcher.turnOnDriverDownloads() else settings.driverDownloads = Consent.OFF
@@ -128,8 +121,7 @@ class SettingsScreen(private val launcher: LauncherActivity) {
     }
     // On a narrow phone the bar below has no room for it.
     private val credit = row(launcher) {
-        add(link(launcher, "Pocket Foundry", WEBSITE, 13f))
-        add(label(launcher, " ${launcher.appVersion()} · GPL-3.0 · ", 13f, Factorio.FAINT))
+        add(label(launcher, "Cortex Command port ${launcher.appVersion()} · GPL-3.0 · ", 13f, Cccp.FAINT))
         add(link(launcher, "GitHub", GITHUB, 13f))
     }
     private val importAgain = button(launcher, "Import game", size = 15f, onClick = launcher::pickGame)
@@ -152,14 +144,18 @@ class SettingsScreen(private val launcher: LauncherActivity) {
             add(stack(launcher, Frame.SHALLOW, padding = 10) { add(pageFrame, height = MATCH) }, 0, MATCH, weight = 1f)
                 .apply { (layoutParams as MarginLayoutParams).marginStart = -launcher.dpi(FrameTabs.OVERLAP) }
         }, height = 0, weight = 1f)
-        add(buttonBar(launcher, "Back", { launcher.showSettings(false) }).apply {
-            add(button(launcher, "Files", size = 15f) { GameFilesProvider.open(launcher) }, height = BUTTON_HEIGHT, start = 12)
-            add(importAgain, height = BUTTON_HEIGHT, start = 4)
+        // The way back sits in the middle, where the game's own menus have it.
+        add(row(launcher) {
+            add(button(launcher, "Files", size = 15f) { GameFilesProvider.open(launcher) }, height = BUTTON_HEIGHT)
+            spacer()
+            add(button(launcher, "Back to Main Menu", size = 15f) { launcher.showSettings(false) }, height = BUTTON_HEIGHT)
+            spacer()
+            add(importAgain, height = BUTTON_HEIGHT)
         })
     }
 
     private fun header() = row(launcher) {
-        add(heading(launcher, "Settings"), width = 0, weight = 1f)
+        add(heading(launcher, "SETTINGS").apply { letterSpacing = 0.4f }, width = 0, weight = 1f)
         add(note, end = 4)
         add(credit, end = 4)
     }
@@ -202,27 +198,17 @@ class SettingsScreen(private val launcher: LauncherActivity) {
             if (!it) paths.atlasCache.delete()
             showFastStart()
         }, controlHeight = SMALL_HEIGHT),
-        setting(label(launcher, "", 15f).apply { text = withNote("Keep fast cores awake", "warmer, more battery", Factorio.FAINT) },
+        setting(label(launcher, "", 15f).apply { text = withNote("Keep fast cores awake", "warmer, more battery", Cccp.FAINT, gap = "\n") },
                 checkBox(launcher, settings.keepCoresAwake) { settings.keepCoresAwake = it }, controlHeight = SMALL_HEIGHT),
         checkSetting("Detailed logs", settings.detailedLogs) { settings.detailedLogs = it },
         setting(driverDownloadsLabel, driverDownloads, controlHeight = SMALL_HEIGHT),
-        setting(label(launcher, "", 15f).apply { text = withNote("Beta drivers", "newer versions, first", Factorio.FAINT) },
-                checkBox(launcher, settings.betaDrivers) { settings.betaDrivers = it }, controlHeight = SMALL_HEIGHT),
-        setting(shareResultsLabel, shareResults, controlHeight = SMALL_HEIGHT),
-        setting("Privacy", link(launcher, "What's sent and kept", Reports.PRIVACY, 15f).apply {
-            gravity = Gravity.CENTER_VERTICAL
-        }, controlHeight = SMALL_HEIGHT))
+        setting(label(launcher, "", 15f).apply { text = withNote("Beta drivers", "newer versions, first", Cccp.FAINT, gap = "\n") },
+                checkBox(launcher, settings.betaDrivers) { settings.betaDrivers = it }, controlHeight = SMALL_HEIGHT))
 
     private fun showDriverDownloads() {
         driverDownloadsLabel.text = withNote("Driver downloads",
-                                             launcher.fetching?.let { "$it…" } ?: "from GitHub, outside F-Droid's checks",
-                                             Factorio.FAINT)
-    }
-
-    private fun showShareResults() {
-        val id = GameResults.shownId(launcher)
-        shareResultsLabel.text = withNote("Share results", if (id == null) "how each game ran" else "how each game ran, id $id",
-                                          Factorio.FAINT)
+                                             launcher.fetching?.let { "$it…" } ?: "from GitHub releases",
+                                             Cccp.FAINT, gap = "\n")
     }
 
     private fun page(vararg rows: View) = ScrollView(launcher).apply {
@@ -237,7 +223,12 @@ class SettingsScreen(private val launcher: LauncherActivity) {
 
     private fun setting(name: TextView, control: View, controlWidth: Int = WRAP, controlHeight: Int = 40) =
         row(launcher) {
-            add(name, width = 0, weight = 1f)
+            // The dash stays with the first line when a note makes a second one.
+            add(row(launcher) {
+                gravity = Gravity.TOP
+                add(label(launcher, "-", 15f), end = 8)
+                add(name, width = 0, weight = 1f)
+            }, width = 0, weight = 1f)
             add(control, controlWidth, controlHeight)
         }
 
@@ -245,12 +236,12 @@ class SettingsScreen(private val launcher: LauncherActivity) {
         val style = settings.overlayStyle
         val what = if (style == Overlay.OFF) "Off"
             else style.label + " · " + settings.overlayStats.joinToString(" ") { it.label }
-        overlayLabel.text = withNote("Overlay", what, Factorio.FAINT)
+        overlayLabel.text = withNote("Overlay", what, Cccp.FAINT, gap = "\n")
     }
 
     private fun showFastStart() {
         val size = paths.atlasCache.length()
-        fastStart.text = if (size > 0) withNote(FAST_START, "${size / 1_000_000} MB", Factorio.FAINT) else FAST_START
+        fastStart.text = if (size > 0) withNote(FAST_START, "${size / 1_000_000} MB", Cccp.FAINT, gap = "\n") else FAST_START
     }
 
     private fun dropdownSetting(text: String, dropdown: Dropdown) = setting(text, dropdown, CONTROL_WIDTH, SMALL_HEIGHT)
@@ -259,7 +250,7 @@ class SettingsScreen(private val launcher: LauncherActivity) {
         setting(text, checkBox(launcher, checked, onChange), controlHeight = SMALL_HEIGHT)
 
     private fun noteLabel(text: String, note: String) =
-        label(launcher, "", 15f).apply { this.text = withNote(text, note, Factorio.FAINT) }
+        label(launcher, "", 15f).apply { this.text = withNote(text, note, Cccp.FAINT, gap = "\n") }
 
     private fun noteSetting(text: String, note: String, control: View) =
         setting(noteLabel(text, note), control, controlHeight = SMALL_HEIGHT)
@@ -284,7 +275,7 @@ class SettingsScreen(private val launcher: LauncherActivity) {
                 ResolutionScale.HALF -> "Half"
                 else -> null
             }
-            if (note != null) withNote(size, note) else size
+            if (note != null) withNote(size, note, Cccp.FAINT) else size
         }
     }
 
@@ -313,8 +304,6 @@ class SettingsScreen(private val launcher: LauncherActivity) {
         importAgain.isEnabled = !Session.inGame && idle
         driverDownloads.isChecked = settings.driverDownloads == Consent.ON
         showDriverDownloads()
-        shareResults.isChecked = settings.shareResults == Consent.ON
-        showShareResults()
         val pad = gamepads(launcher).any()
         controllerButtons.isEnabled = pad
         // It plays over Bluetooth, not as a gamepad Android lists, and its buttons are bound in the game.

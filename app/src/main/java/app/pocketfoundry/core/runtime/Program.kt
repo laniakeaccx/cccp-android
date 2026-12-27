@@ -51,9 +51,11 @@ class Program private constructor(private val process: Process, val pid: Int) {
         fun signalName(number: Int) = SIGNALS[number] ?: "signal $number"
 
         fun start(paths: Paths, command: List<String>, log: File, environment: Map<String, String> = emptyMap(),
-                  libraryPath: List<File> = listOf(paths.lib), appendLog: Boolean = false): Program {
+                  libraryPath: List<File> = listOf(paths.lib), appendLog: Boolean = false,
+                  directory: File? = null): Program {
             val libraries = libraryPath.joinToString(":") { it.path }
             val pb = ProcessBuilder(listOf(paths.loader.path, "--library-path", libraries) + command)
+            directory?.let { pb.directory(it) }
             pb.environment().apply {
                 clear()
                 put("HOME", paths.home.path)

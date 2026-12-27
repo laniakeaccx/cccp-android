@@ -15,7 +15,6 @@ import app.pocketfoundry.core.drivers.GraphicsDefaults
 import app.pocketfoundry.core.drivers.Recommender
 import app.pocketfoundry.core.drivers.Route
 import app.pocketfoundry.core.game.GameLogWatch.Stop
-import app.pocketfoundry.core.logs.GameResults
 import app.pocketfoundry.core.logs.MemoryWatch
 import app.pocketfoundry.core.logs.ScreenLog
 import app.pocketfoundry.core.runtime.DebugEnv
@@ -80,13 +79,10 @@ object Session {
         val app = context.applicationContext
         thread(name = "pocketfoundry-last-run", isDaemon = true) {
             val ending = LastRun.check(app)
-            // Kept results go out over the network, and a game started meanwhile writes keys check would take as ours.
-            GameResults.sendKept(app)
             ending ?: return@thread
             synchronized(setup) {
                 if (inGame) return@thread
                 lastGame = ending
-                GameResults.finish(app, Paths(app), ending.driver, GameResults.Outcome.APP_CLOSED, ending.closedBy)
             }
             tellListeners()
         }
@@ -226,7 +222,6 @@ object Session {
         synchronized(lock) {
             val game = playing ?: return
             LastRun.quit(context)
-            if (game.watch.windowOpened && !game.testing) GameResults.keep(context, game.driver)
             quit()
         }
     }
@@ -251,12 +246,14 @@ object Session {
         val testProgram = DebugEnv.read(context, "test")["program"]?.takeIf { it.matches(TOOL_NAME) }
         val testing = testProgram != null
         val command = if (testProgram != null) listOf(paths.program(testProgram).path)
-                      else listOf(paths.gameBinary.path, "--config", paths.config.path) + gameArgs +
+                      else listOf(paths.gameBinary.path) +
                           DebugEnv.read(context, "args")["extra"].orEmpty().split(' ').filter { it.isNotEmpty() }
         val applied = withCheck(context, paths, driver, testing)
         // The game's config and its UI scale follow the graphics and resolution.
         if (!testing) GraphicsDefaults.useSpeedTest(context, driver)
-        val compression = FactorioConfig.write(context, paths, driver, applied, keyboard = input != Input.PAD)
+        // Cortex Command keeps its settings in Userdata/Settings.ini, which it writes itself.
+        CccpFiles.prepare(paths)
+        val compression = Drivers.Compression.NONE
         if (!testing) GameFilesProvider.unnumberMods(paths.mods).forEach { ScreenLog.add(it) }
         val route = Route.of(paths, driver)
         val environment =
@@ -266,15 +263,16 @@ object Session {
         val uiScale = "%.4f".format(Locale.ROOT, X11Prefs(context).uiScale)
         paths.gpuMemory.delete()
         val started = Program.start(paths, command, paths.gameLog,
-                                    Sdl.environment(paths) + environment + ("SDL_VIDEO_X11_SCALING_FACTOR" to uiScale),
-                                    route.libraryPath(paths, driver))
+                                    Sdl.environment(paths) + environment + ("SDL_VIDEO_X11_SCALING_FACTOR" to uiScale) +
+                                        ("CCCP_AUDIO_OUTPUT" to "sdl") +
+                                        ("CCCP_INPUT" to if (input == Input.PAD) "pad" else "mouse"),
+                                    route.libraryPath(paths, driver) + paths.gameLib, directory = paths.gameWork)
         val game = Game(started, driver, testing, MemoryWatch(paths, started))
         // Known before anything else can fail, so that the failed start stops it.
         synchronized(lock) { this.game = game }
         LastRun.launched(context, driver)
         ScreenLog.add("game started")
         if (!testing) GameHints.start(context, paths.frames, started.pid)
-        if (!testing) GameResults.start(context, paths, driver, input)
         synchronized(lock) {
             lastGame = null
             setState(State.RUNNING)
@@ -332,8 +330,6 @@ object Session {
             val name = Drivers.name(context, game.driver)
             AutoChanges.around(context, { GameEnding.cause(verdict.ending, name) }) { react(context, verdict, settings) }
             lastGame = verdict.ending
-            if (verdict.outcome == Drivers.Outcome.RAN) settings.played = true
-            report(context, paths, game, verdict, quit, name)
             setState(State.STOPPED)
         }
     }
@@ -367,23 +363,6 @@ object Session {
             ScreenLog.add("the driver ${failure.words}, ${ending.stage?.words}: the next game passes it over")
         }
         verdict.outcome?.let { Drivers.record(context, ending.driver, it) }
-    }
-
-    private fun report(context: Context, paths: Paths, game: Game, verdict: GameEnding.Verdict, quit: Boolean,
-                       driverName: String) {
-        val quitLoading = if (!quit || verdict.ending.noWindow || game.testing) null
-            else GameEnding.quitLoading(GameEnding.stage(paths.gameLog),
-                                        (SystemClock.elapsedRealtime() - game.startedAt) / 1000)
-        val result = if (quitLoading != null) GameResults.Outcome.QUIT_LOADING
-                     else verdict.outcome?.let(GameResults.Outcome::of)
-        if (result == null) {
-            // Too soon to say anything of the driver, but the game's pings and frame sampler would run on.
-            val word = if (quit) GameResults.Outcome.QUIT_LOADING else GameResults.Outcome.STOPPED
-            if (!game.testing) GameResults.end(context, word)
-            return
-        }
-        GameResults.finish(context, paths, game.driver, result,
-                           quitLoading ?: GameEnding.describe(verdict.ending, driverName))
     }
 
     private fun setState(new: State) {

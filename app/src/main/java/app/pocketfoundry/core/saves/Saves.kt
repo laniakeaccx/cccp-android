@@ -33,7 +33,7 @@ object Saves {
     }
 
     fun export(context: Context, saves: List<File> = all(Paths(context))): String {
-        val folder = "${Environment.DIRECTORY_DOWNLOADS}/Pocket Foundry/Saves " +
+        val folder = "${Environment.DIRECTORY_DOWNLOADS}/Cortex Command/Saves " +
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss").format(LocalDateTime.now())
         val resolver = context.contentResolver
         for (save in saves) {
