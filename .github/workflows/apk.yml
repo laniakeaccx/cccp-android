@@ -1,4 +1,5 @@
 name: Build APK
+run-name: ${{ github.ref_type == 'tag' && format('Release {0}', github.ref_name) || format('APK build {0}', github.ref_name) }}
 
 on:
   push:
