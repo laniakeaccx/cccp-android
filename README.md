@@ -1,94 +1,96 @@
-# Cortex Command для Android
+# Cortex Command for Android
 
-Неофициальный порт [Cortex Command Community Project](https://github.com/cortex-command-community/Cortex-Command-Community-Project)
-на Android (aarch64). Приложение — основанный на [Pocket Foundry](https://github.com/JulioFerrero/pocket-foundry) 0.9.7
-лаунчер под GPL-3.0; игра собирается из исходников CCCP под glibc и запускается в glibc-рантайме из релизного APK
-Pocket Foundry. Проверяется на Google Pixel 7 (Mali-G710).
+**English** | [Русский](README.ru.md)
 
-Проект не связан с авторами Cortex Command и Pocket Foundry. Исходники игры и сторонних компонентов распространяются
-под их собственными лицензиями.
+An unofficial port of [Cortex Command Community Project](https://github.com/cortex-command-community/Cortex-Command-Community-Project)
+to Android (aarch64). The app is a GPL-3.0 launcher based on [Pocket Foundry](https://github.com/JulioFerrero/pocket-foundry) 0.9.7;
+the game is built from CCCP sources against glibc and runs on the glibc runtime from Pocket Foundry's release APK.
+Tested on Google Pixel 7 (Mali-G710).
 
-## Состояние
+This project is not affiliated with the authors of Cortex Command or Pocket Foundry. Game and third-party sources are
+distributed under their own licenses.
 
-| Что | Как |
+## Status
+
+| Item | Status |
 |---|---|
-| Phone's Vulkan | работает, используйте его |
-| Phone's OpenGL ES (MobileGlues) | **чёрный экран** при идущей игре и звуке, причина не найдена |
-| Экранный геймпад | два стика, огонь на LT, круговое меню на RT, крестовина на 4 направления |
-| Касания в меню игры | покупка, инвентарь, выбор объектов: тап в режиме геймпада (на телефоне ещё не проверено) |
+| Phone's Vulkan | works, use it |
+| Phone's OpenGL ES (MobileGlues) | **black screen** during gameplay with audio; cause unknown |
+| On-screen gamepad | dual sticks, fire on LT, pie menu on RT, 4-way d-pad |
+| Touch in game menus | buying, inventory, object selection: tap in gamepad mode (not yet tested on a phone) |
 
-## Сборка
+## Building
 
-Нужно на ПК: Docker и binfmt для arm64 (Arch: `qemu-user-static qemu-user-static-binfmt`), git, curl, unzip,
-GNU patch, Python 3, JDK 17+, Android SDK (`ANDROID_HOME` или `sdk.dir` в `local.properties`). В пути к проекту не
-должно быть пробелов.
+Requirements on the PC: Docker and arm64 binfmt (on Arch: `qemu-user-static qemu-user-static-binfmt`), git, curl, unzip,
+GNU patch, Python 3, JDK 17+, Android SDK (`ANDROID_HOME` or `sdk.dir` in `local.properties`). The project path must not
+contain spaces.
 
 ```sh
-./game/build.sh          # игра: клонирует CCCP на закреплённом коммите в cccp/, результат в out/cccp/
+./game/build.sh          # game: clones CCCP at the pinned commit into cccp/, output in out/cccp/
 ./game/package-game.sh   # out/cccp -> cccp-android-game.tar.xz
-./build-apk.sh           # приложение: app/build/outputs/apk/debug/app-debug.apk
+./build-apk.sh           # app: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Под qemu первая сборка игры долгая. Повторная пересобирает только изменённое, `CLEAN=1 ./game/build.sh` начинает с
-нуля. `NO_AUDIO_SHIM=1 ./game/build.sh` собирает без звукового плагина.
+Under qemu the first game build is slow. Subsequent builds only rebuild what changed; `CLEAN=1 ./game/build.sh` starts
+from scratch. `NO_AUDIO_SHIM=1 ./game/build.sh` builds without the audio plugin.
 
-`build-apk.sh` сам подтягивает `third_party/termux-x11` с патчами из `third_party/patches/`, скачивает и проверяет
-SHA-256 релизный APK Pocket Foundry 0.9.7, забирает из него glibc-рантайм и драйверы, переводит их на `dev.cortexcommand`
-и собирает APK. Другой id приложения можно задать через `CCCP_APP_ID` (ровно 17 символов).
+`build-apk.sh` initializes `third_party/termux-x11` and applies patches from `third_party/patches/`, downloads and verifies
+the SHA-256 of the Pocket Foundry 0.9.7 release APK, extracts its glibc runtime and drivers, retargets them to
+`dev.cortexcommand`, and builds the APK. A different app id can be passed via `CCCP_APP_ID` (exactly 17 characters).
 
-## Установка
+## Installing
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb push cccp-android-game.tar.xz /sdcard/Download/
 ```
 
-В приложении: **Settings → Import game**, выбрать архив. Перед повторным импортом или удалением приложения
-сохраните копию `Userdata` через кнопку **Files**.
+In the app: **Settings → Import game**, then pick the archive. Before importing again or uninstalling the app, back up
+`Userdata` with the **Files** button.
 
-После изменений в `game/patches/` нужны `./game/build.sh`, `./game/package-game.sh` и новый импорт. После изменений в
-`app/` — только `./build-apk.sh`.
+After changes in `game/patches/`, run `./game/build.sh`, `./game/package-game.sh`, and import the game again. After
+changes in `app/`, only `./build-apk.sh` is needed.
 
-## Управление
+## Controls
 
-| Кнопка | Действие |
+| Button | Action |
 |---|---|
-| Левый стик | движение, прыжок вверх, присед вниз |
-| Правый стик | прицел |
-| LT | огонь / использовать; полуавтоматы стреляют раз за нажатие |
-| RT | круговое меню |
-| X | прицельный режим, в меню также подтверждение |
+| Left stick | movement, push up to jump, push down to crouch |
+| Right stick | aim |
+| LT | fire / use; semi-automatic weapons fire once per press |
+| RT | pie menu |
+| X | aim mode; also confirms in menus |
 
-Огонь переносится на LT сам, только если стоит раскладка по умолчанию (R. Trigger / L. Trigger). Свою раскладку
-игра сохраняет; менять её в **Settings → Input**.
+Fire is moved to LT automatically only when the default layout (R. Trigger / L. Trigger) is active. The game keeps
+custom layouts; change them in **Settings → Input**.
 
-## Что где
+## Repository layout
 
-| Путь | Зачем |
+| Path | Purpose |
 |---|---|
-| `app/`, `gradle/`, `build.gradle`, `settings.gradle`, `gradlew` | Android-приложение |
-| `game/Dockerfile`, `game/build.sh`, `game/build-in-container.sh` | сборка игры в arm64 Debian 13, коммит CCCP закреплён в `game/build.sh` |
-| `game/package-game.sh` | упаковка `out/cccp` в `cccp-android-game.tar.xz` |
-| `game/patches/` | правки CCCP: aarch64, ввод Android, касания в меню, ожидание размера экрана |
-| `game/audio-shim/` | вывод FMOD через SDL |
-| `game/runtime-libs.txt` | библиотеки, которые уже есть в рантайме и не бандлятся в игру |
-| `tools/setup.sh` | инициализация Termux:X11 и применение патчей из `third_party/patches/` |
-| `tools/retarget-runtime.py` | замена id `dev.pocketfoundry` в рантайме на id приложения |
-| `tools/mkfont.py` | генерация TTF-шрифтов лаунчера из PNG-шрифтов CCCP |
-| `runtime/`, `third_party/` | исходники рантайма (glibc, Mesa, SDL, MobileGlues, Termux:X11) и патчи к ним |
-| `build-apk.sh` | сборка APK из этого репозитория |
-| `.github/ISSUE_TEMPLATE/1-bug.yml` | форма бага, которую открывает кнопка Report |
+| `app/`, `gradle/`, `build.gradle`, `settings.gradle`, `gradlew` | Android app |
+| `game/Dockerfile`, `game/build.sh`, `game/build-in-container.sh` | game build in arm64 Debian 13; CCCP commit pinned in `game/build.sh` |
+| `game/package-game.sh` | packs `out/cccp` into `cccp-android-game.tar.xz` |
+| `game/patches/` | CCCP changes: aarch64, Android input, menu touches, waiting for screen size |
+| `game/audio-shim/` | FMOD output through SDL |
+| `game/runtime-libs.txt` | libraries already provided by the runtime and not bundled into the game |
+| `tools/setup.sh` | initializes Termux:X11 and applies patches from `third_party/patches/` |
+| `tools/retarget-runtime.py` | replaces the `dev.pocketfoundry` id in the runtime with the app id |
+| `tools/mkfont.py` | generates launcher TTF fonts from CCCP's PNG fonts |
+| `runtime/`, `third_party/` | runtime sources (glibc, Mesa, SDL, MobileGlues, Termux:X11) and their patches |
+| `build-apk.sh` | builds the APK from this repository |
+| `.github/ISSUE_TEMPLATE/1-bug.yml` | bug report form opened by the Report button |
 
-## Отчёты и данные
+## Reports and data
 
-Приложение не отправляет логи и статистику на серверы Pocket Foundry. Кнопка **Logs → Report → GitHub** копирует
-логи в буфер обмена и открывает форму issue в этом репозитории. Список драйверов для `Settings → Driver` по-прежнему
-загружается из открытого каталога `pocket-foundry-drivers` на GitHub.
+The app does not send logs or statistics to Pocket Foundry servers. **Logs → Report → GitHub** copies the logs to the
+clipboard and opens the issue form in this repository. The driver list for **Settings → Driver** is still loaded from
+the public `pocket-foundry-drivers` catalog on GitHub.
 
-## Если что-то не так
+## Troubleshooting
 
-- `setup.sh failed`, нет `third_party/patches`: выполните `git submodule update --init` и повторите `./build-apk.sh`.
-- Игра падает или чёрный экран: включите **Detailed logs**, соберите отчёт кнопкой **Copy** и приложите
-  `LogConsole.txt` (через **Files**).
-- Старый APK Pocket Foundry и это приложение используют разные ключи подписи, поэтому перед установкой удалите
-  исходный Pocket Foundry, если он установлен.
+- `setup.sh failed` or `third_party/patches` is missing: run `git submodule update --init` and retry `./build-apk.sh`.
+- The game crashes or shows a black screen: enable **Detailed logs**, use the **Copy** button to copy the logs, and attach
+  `LogConsole.txt` (via **Files**).
+- The old Pocket Foundry APK and this app are signed with different keys, so uninstall Pocket Foundry before installing
+  this app if it is installed.
