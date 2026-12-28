@@ -9,7 +9,25 @@ import pathlib, re, sys
 
 root = pathlib.Path(sys.argv[1]) / "Source"
 MARK = "IsTouchPointer"
+# InventoryMenuGUI and ObjectPickerGUI have no GUIControlManager until their full views are created, so the
+# per-frame EnableMouse call must not touch them before that. Wrapping it here also repairs old patched checkouts.
+GUARDS = {
+    "Menus/InventoryMenuGUI.cpp": ("m_MenuController", "m_GUIControlManager->EnableMouse(m_MenuController->HasPointer());"),
+    "Menus/ObjectPickerGUI.cpp": ("m_Controller", "m_GUIControlManager->EnableMouse(m_Controller->HasPointer());"),
+}
+
+def guard():
+    for name, (controller, call) in GUARDS.items():
+        path = root / name
+        t = path.read_text()
+        head = f"::Update() {{\n\t{call}\n"
+        if head in t:
+            t = t.replace(head, f"::Update() {{\n\tif (m_GUIControlManager && {controller}) {{\n\t\t{call}\n\t}}\n", 1)
+            path.write_text(t)
+            print(f"guarded the pointer call in {name}")
+
 if MARK in (root / "Managers/UInputMan.h").read_text():
+    guard()
     print("touch menus already patched")
     sys.exit(0)
 out = {}
@@ -87,4 +105,5 @@ for name, member in [("InventoryMenuGUI", "m_GUIControlManager->EnableMouse(m_Me
 # Nothing is written until every edit has found its place.
 for name, t in out.items():
     (root / name).write_text(t)
+guard()
 print("touch menus patched")
