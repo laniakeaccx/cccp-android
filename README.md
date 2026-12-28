@@ -31,6 +31,7 @@ contain spaces.
 ./game/build.sh          # game: clones CCCP at the pinned commit into cccp/, output in out/cccp/
 ./game/package-game.sh   # out/cccp -> cccp-android-game.tar.xz
 ./build-apk.sh           # app: app/build/outputs/apk/debug/app-debug.apk
+./build-apk.sh :app:assembleRelease  # signed release: app/build/outputs/apk/release/app-release.apk
 ```
 
 Under qemu the first game build is slow. Subsequent builds only rebuild what changed; `CLEAN=1 ./game/build.sh` starts
@@ -44,15 +45,17 @@ the SHA-256 of the Pocket Foundry 0.9.7 release APK, extracts its glibc runtime 
 
 The `.github/workflows/apk.yml` workflow builds the APK on GitHub's runners:
 
-- every push to `main` and every pull request builds the launcher and uploads the APK as the `cccp-android-debug`
+- every push to `main` and every pull request builds the launcher and uploads the APK as the `cccp-android-release`
   artifact in the run's **Artifacts** section;
 - **Actions → Build APK → Run workflow** starts a build manually;
 - pushing a new `v*` tag (for example `git tag v0.9.7-android && git push origin v0.9.7-android`) builds the APK and
-  creates a GitHub Release with the APK attached and generated notes.
+  creates a GitHub Release with `cccp-android-<tag>.apk` attached and generated notes.
 
-The workflow installs JDK 17 and the required Android SDK packages, then runs `./build-apk.sh`. The APK is debug-signed.
-The game archive is still built locally with `./game/build.sh` and `./game/package-game.sh`; it is not part of the APK
-workflow.
+The workflow installs JDK 17 and the required Android SDK packages, then runs `./build-apk.sh :app:assembleRelease`.
+The release APK is signed with the key from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets; pull requests from forks are built unsigned because
+secrets are not available there. The game archive is still built locally with `./game/build.sh` and
+`./game/package-game.sh`; it is not part of the APK workflow.
 
 ## Installing
 

@@ -31,6 +31,7 @@ GNU patch, Python 3, JDK 17+, Android SDK (`ANDROID_HOME` или `sdk.dir` в `l
 ./game/build.sh          # игра: клонирует CCCP на закреплённом коммите в cccp/, результат в out/cccp/
 ./game/package-game.sh   # out/cccp -> cccp-android-game.tar.xz
 ./build-apk.sh           # приложение: app/build/outputs/apk/debug/app-debug.apk
+./build-apk.sh :app:assembleRelease  # подписанный release: app/build/outputs/apk/release/app-release.apk
 ```
 
 Под qemu первая сборка игры долгая. Повторная пересобирает только изменённое, `CLEAN=1 ./game/build.sh` начинает с
@@ -44,15 +45,17 @@ SHA-256 релизный APK Pocket Foundry 0.9.7, забирает из нег�
 
 Workflow `.github/workflows/apk.yml` собирает APK на серверах GitHub:
 
-- каждый push в `main` и каждый pull request собирают лаунчер и загружают APK артефактом `cccp-android-debug`
+- каждый push в `main` и каждый pull request собирают лаунчер и загружают APK артефактом `cccp-android-release`
   в раздел **Artifacts** запуска;
 - **Actions → Build APK → Run workflow** запускает сборку вручную;
 - push нового тега `v*` (например, `git tag v0.9.7-android && git push origin v0.9.7-android`) собирает APK и создаёт
-  GitHub Release с прикреплённым APK и автоматически сгенерированными заметками.
+  GitHub Release с прикреплённым `cccp-android-<tag>.apk` и автоматически сгенерированными заметками.
 
-Workflow устанавливает JDK 17 и нужные пакеты Android SDK, затем запускает `./build-apk.sh`. APK подписан отладочным
-ключом. Архив игры по-прежнему собирается локально через `./game/build.sh` и `./game/package-game.sh` и в APK-workflow
-не входит.
+Workflow устанавливает JDK 17 и нужные пакеты Android SDK, затем запускает `./build-apk.sh :app:assembleRelease`.
+Release APK подписывается ключом из секретов репозитория `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS` и `ANDROID_KEY_PASSWORD`; pull request из форков собираются без подписи, так как секреты им
+недоступны. Архив игры по-прежнему собирается локально через `./game/build.sh` и `./game/package-game.sh` и в
+APK-workflow не входит.
 
 ## Установка
 

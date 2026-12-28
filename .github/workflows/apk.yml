@@ -36,13 +36,34 @@ jobs:
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses >/dev/null || true
           "$sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;29.0.14206865' 'cmake;3.22.1' >/dev/null
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            dir="$RUNNER_TEMP/pocketfoundry-keys"
+            mkdir -p "$dir"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$dir/cccp-release.jks"
+            cat > "$dir/keystore.properties" <<EOF
+          storeFile=$dir/cccp-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+            echo "POCKETFOUNDRY_SIGNING=$dir/keystore.properties" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Release signing secrets are missing; the APK will be unsigned"
+          fi
       - name: Build APK
-        run: ./build-apk.sh
+        run: ./build-apk.sh :app:assembleRelease
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: cccp-android-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: cccp-android-release
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
       - name: Publish release
         if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
@@ -50,5 +71,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="$GITHUB_REF_NAME"
+          apk=$(find app/build/outputs/apk/release -name '*.apk' -print -quit)
+          name="cccp-android-${tag}.apk"
+          cp "$apk" "$RUNNER_TEMP/$name"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Cortex Command for Android $tag" --generate-notes --verify-tag
-          gh release upload "$tag" app/build/outputs/apk/debug/app-debug.apk --clobber
+          gh release upload "$tag" "$RUNNER_TEMP/$name" --clobber
