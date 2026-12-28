@@ -3,6 +3,18 @@ plugins {
 }
 apply from: '../third_party/termux-x11/lorie/version.gradle'
 
+// A release tag (v1.2.3 or v1.2.3-suffix) sets the APK's version; other builds take gradle.properties.
+def releaseTag = System.getenv('GITHUB_REF_TYPE') == 'tag' ? System.getenv('GITHUB_REF_NAME') : null
+def appVersionName = project.versionName
+def appVersionCode = project.versionCode.toInteger()
+if (releaseTag) {
+    def match = releaseTag =~ /^v(\d+)\.(\d{1,2})\.(\d{1,2})(-.+)?$/
+    if (!match.matches()) throw new GradleException("Release tag must look like v1.2.3, got $releaseTag")
+    appVersionName = releaseTag.substring(1)
+    // 1000 keeps every release above the 110 that earlier builds used.
+    appVersionCode = 1000 + match.group(1).toInteger() * 10000 + match.group(2).toInteger() * 100 + match.group(3).toInteger()
+}
+
 android {
     namespace = 'app.pocketfoundry'
     compileSdk = 36
@@ -12,8 +24,8 @@ android {
         applicationId = System.getenv('CCCP_APP_ID') ?: 'dev.cortexcommand'
         minSdk = 29
         targetSdk = 34
-        versionCode = project.versionCode.toInteger()
-        versionName = project.versionName
+        versionCode = appVersionCode
+        versionName = appVersionName
         ndk.abiFilters += 'arm64-v8a'
     }
 
@@ -31,7 +43,7 @@ android {
         assets.srcDirs += '../runtime/out/apk/assets'
         jniLibs.srcDirs += '../runtime/out/apk/jniLibs'
     }
-    if (project.versionName.contains('-beta')) {
+    if (appVersionName.contains('-beta')) {
         sourceSets.debug.res.srcDirs += 'src/beta/res'
         sourceSets.release.res.srcDirs += 'src/beta/res'
     }
