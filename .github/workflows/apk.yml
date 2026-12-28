@@ -63,6 +63,7 @@ jobs:
         with:
           name: cccp-android-release
           path: app/build/outputs/apk/release/*.apk
+          archive: false
           if-no-files-found: error
       - name: Publish release
         if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
