@@ -2,6 +2,8 @@
 
 [English](README.md) | **Русский**
 
+**Порт сделан с помощью ИИ.**
+
 Неофициальный порт [Cortex Command Community Project](https://github.com/cortex-command-community/Cortex-Command-Community-Project)
 на Android (aarch64). Приложение — основанный на [Pocket Foundry](https://github.com/JulioFerrero/pocket-foundry) 0.9.7
 лаунчер под GPL-3.0; игра собирается из исходников CCCP под glibc и запускается в glibc-рантайме из релизного APK
@@ -37,6 +39,20 @@ GNU patch, Python 3, JDK 17+, Android SDK (`ANDROID_HOME` или `sdk.dir` в `l
 `build-apk.sh` сам подтягивает `third_party/termux-x11` с патчами из `third_party/patches/`, скачивает и проверяет
 SHA-256 релизный APK Pocket Foundry 0.9.7, забирает из него glibc-рантайм и драйверы, переводит их на `dev.cortexcommand`
 и собирает APK. Другой id приложения можно задать через `CCCP_APP_ID` (ровно 17 символов).
+
+## GitHub Actions
+
+Workflow `.github/workflows/apk.yml` собирает APK на серверах GitHub:
+
+- каждый push в `main` и каждый pull request собирают лаунчер и загружают APK артефактом `cccp-android-debug`
+  в раздел **Artifacts** запуска;
+- **Actions → Build APK → Run workflow** запускает сборку вручную;
+- push нового тега `v*` (например, `git tag v0.9.7-android && git push origin v0.9.7-android`) собирает APK и создаёт
+  GitHub Release с прикреплённым APK и автоматически сгенерированными заметками.
+
+Workflow устанавливает JDK 17 и нужные пакеты Android SDK, затем запускает `./build-apk.sh`. APK подписан отладочным
+ключом. Архив игры по-прежнему собирается локально через `./game/build.sh` и `./game/package-game.sh` и в APK-workflow
+не входит.
 
 ## Установка
 
@@ -79,6 +95,7 @@ adb push cccp-android-game.tar.xz /sdcard/Download/
 | `tools/mkfont.py` | генерация TTF-шрифтов лаунчера из PNG-шрифтов CCCP |
 | `runtime/`, `third_party/` | исходники рантайма (glibc, Mesa, SDL, MobileGlues, Termux:X11) и патчи к ним |
 | `build-apk.sh` | сборка APK из этого репозитория |
+| `.github/workflows/apk.yml` | GitHub Actions: сборка APK и публикация релизов по тегам `v*` |
 | `.github/ISSUE_TEMPLATE/1-bug.yml` | форма бага, которую открывает кнопка Report |
 
 ## Отчёты и данные

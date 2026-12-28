@@ -2,6 +2,8 @@
 
 **English** | [Русский](README.ru.md)
 
+**This port was made with AI assistance.**
+
 An unofficial port of [Cortex Command Community Project](https://github.com/cortex-command-community/Cortex-Command-Community-Project)
 to Android (aarch64). The app is a GPL-3.0 launcher based on [Pocket Foundry](https://github.com/JulioFerrero/pocket-foundry) 0.9.7;
 the game is built from CCCP sources against glibc and runs on the glibc runtime from Pocket Foundry's release APK.
@@ -37,6 +39,20 @@ from scratch. `NO_AUDIO_SHIM=1 ./game/build.sh` builds without the audio plugin.
 `build-apk.sh` initializes `third_party/termux-x11` and applies patches from `third_party/patches/`, downloads and verifies
 the SHA-256 of the Pocket Foundry 0.9.7 release APK, extracts its glibc runtime and drivers, retargets them to
 `dev.cortexcommand`, and builds the APK. A different app id can be passed via `CCCP_APP_ID` (exactly 17 characters).
+
+## GitHub Actions
+
+The `.github/workflows/apk.yml` workflow builds the APK on GitHub's runners:
+
+- every push to `main` and every pull request builds the launcher and uploads the APK as the `cccp-android-debug`
+  artifact in the run's **Artifacts** section;
+- **Actions → Build APK → Run workflow** starts a build manually;
+- pushing a new `v*` tag (for example `git tag v0.9.7-android && git push origin v0.9.7-android`) builds the APK and
+  creates a GitHub Release with the APK attached and generated notes.
+
+The workflow installs JDK 17 and the required Android SDK packages, then runs `./build-apk.sh`. The APK is debug-signed.
+The game archive is still built locally with `./game/build.sh` and `./game/package-game.sh`; it is not part of the APK
+workflow.
 
 ## Installing
 
@@ -79,6 +95,7 @@ custom layouts; change them in **Settings → Input**.
 | `tools/mkfont.py` | generates launcher TTF fonts from CCCP's PNG fonts |
 | `runtime/`, `third_party/` | runtime sources (glibc, Mesa, SDL, MobileGlues, Termux:X11) and their patches |
 | `build-apk.sh` | builds the APK from this repository |
+| `.github/workflows/apk.yml` | GitHub Actions: builds the APK and publishes releases on `v*` tags |
 | `.github/ISSUE_TEMPLATE/1-bug.yml` | bug report form opened by the Report button |
 
 ## Reports and data
