@@ -12,6 +12,14 @@ Tested on Google Pixel 7 (Mali-G710).
 This project is not affiliated with the authors of Cortex Command or Pocket Foundry. Game and third-party sources are
 distributed under their own licenses.
 
+## Screenshots
+
+| Launcher | Main menu |
+|---|---|
+| ![Launcher](docs/screenshots/launcher.jpg) | ![Main menu](docs/screenshots/main-menu.jpg) |
+| **Loading** | **Gameplay** |
+| ![Loading](docs/screenshots/loading.jpg) | ![Gameplay](docs/screenshots/gameplay.jpg) |
+
 ## Status
 
 | Item | Status |
@@ -100,6 +108,7 @@ custom layouts; change them in **Settings → Input**.
 | `build-apk.sh` | builds the APK from this repository |
 | `.github/workflows/apk.yml` | GitHub Actions: builds the APK and publishes releases on `v*` tags |
 | `.github/ISSUE_TEMPLATE/1-bug.yml` | bug report form opened by the Report button |
+| `docs/screenshots/` | screenshots of the launcher and game |
 
 ## Reports and data
 

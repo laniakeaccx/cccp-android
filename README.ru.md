@@ -12,6 +12,14 @@ Pocket Foundry. Проверяется на Google Pixel 7 (Mali-G710).
 Проект не связан с авторами Cortex Command и Pocket Foundry. Исходники игры и сторонних компонентов распространяются
 под их собственными лицензиями.
 
+## Скриншоты
+
+| Лаунчер | Главное меню |
+|---|---|
+| ![Лаунчер](docs/screenshots/launcher.jpg) | ![Главное меню](docs/screenshots/main-menu.jpg) |
+| **Загрузка** | **Игра** |
+| ![Загрузка](docs/screenshots/loading.jpg) | ![Игра](docs/screenshots/gameplay.jpg) |
+
 ## Состояние
 
 | Что | Как |
@@ -100,6 +108,7 @@ adb push cccp-android-game.tar.xz /sdcard/Download/
 | `build-apk.sh` | сборка APK из этого репозитория |
 | `.github/workflows/apk.yml` | GitHub Actions: сборка APK и публикация релизов по тегам `v*` |
 | `.github/ISSUE_TEMPLATE/1-bug.yml` | форма бага, которую открывает кнопка Report |
+| `docs/screenshots/` | скриншоты лаунчера и игры |
 
 ## Отчёты и данные
 
