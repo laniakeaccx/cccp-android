@@ -53,11 +53,10 @@ SHA-256 релизный APK Pocket Foundry 0.9.7, забирает из нег�
 
 Workflow `.github/workflows/apk.yml` собирает APK на серверах GitHub:
 
-- каждый push в `main` и каждый pull request собирают лаунчер и загружают APK артефактом `cccp-android-release`
-  в раздел **Artifacts** запуска;
-- **Actions → Build APK → Run workflow** запускает сборку вручную;
 - push нового тега `v*` (например, `git tag v0.9.7-android && git push origin v0.9.7-android`) собирает APK и создаёт
-  GitHub Release с прикреплённым `cccp-android-<tag>.apk` и автоматически сгенерированными заметками.
+  GitHub Release с прикреплённым `cccp-android-<tag>.apk` и автоматически сгенерированными заметками;
+- pull request и ручной запуск **Actions → Build APK → Run workflow** собирают APK и загружают его артефактом
+  `cccp-android-release` в раздел **Artifacts** запуска без публикации релиза.
 
 Workflow устанавливает JDK 17 и нужные пакеты Android SDK, затем запускает `./build-apk.sh :app:assembleRelease`.
 Release APK подписывается ключом из секретов репозитория `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,

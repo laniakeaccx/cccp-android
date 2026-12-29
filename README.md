@@ -53,11 +53,10 @@ the SHA-256 of the Pocket Foundry 0.9.7 release APK, extracts its glibc runtime 
 
 The `.github/workflows/apk.yml` workflow builds the APK on GitHub's runners:
 
-- every push to `main` and every pull request builds the launcher and uploads the APK as the `cccp-android-release`
-  artifact in the run's **Artifacts** section;
-- **Actions → Build APK → Run workflow** starts a build manually;
 - pushing a new `v*` tag (for example `git tag v0.9.7-android && git push origin v0.9.7-android`) builds the APK and
-  creates a GitHub Release with `cccp-android-<tag>.apk` attached and generated notes.
+  creates a GitHub Release with `cccp-android-<tag>.apk` attached and generated notes;
+- pull requests and manual **Actions → Build APK → Run workflow** runs build the APK and upload it as the
+  `cccp-android-release` artifact in the run's **Artifacts** section, without publishing a release.
 
 The workflow installs JDK 17 and the required Android SDK packages, then runs `./build-apk.sh :app:assembleRelease`.
 The release APK is signed with the key from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
