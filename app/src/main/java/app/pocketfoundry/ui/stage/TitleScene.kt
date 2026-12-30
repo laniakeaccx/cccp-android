@@ -40,8 +40,8 @@ class TitleScene(private val data: File?, private val showLogo: Boolean) : Drawi
     private val nebula = load("Nebula.png", 1024)
     private val planet = load("Planet.png", 1024)
     private val moon = load("Moon.png", 512)
-    private val logo = load("Title.png", 1024)
-    private val glow = load("TitleGlow.png", 1024)
+    private val logo = if (showLogo) load("Title.png", 1024) else null
+    private val glow = if (showLogo) load("TitleGlow.png", 1024) else null
     private val logoType: Typeface? = null
 
     init {

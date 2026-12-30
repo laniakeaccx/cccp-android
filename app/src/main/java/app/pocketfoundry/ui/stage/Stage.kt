@@ -46,7 +46,7 @@ class Stage(context: Context, private val paths: Paths) : View(context), Choreog
 
     private class Wanted(val scene: Scene, val dim: Float, val saturate: Float)
 
-    private val welcome = TitleScene(null, true)
+    private val welcome = TitleScene(null, false)
     private val importing = TitleScene(null, false)
     private var factory: Drawing? = null
     private var loadingFactory = false
@@ -112,7 +112,7 @@ class Stage(context: Context, private val paths: Paths) : View(context), Choreog
     private fun loadFactory() {
         if (loadingFactory) return
         loadingFactory = true
-        background("stage", { TitleScene(paths.gameDataFolder, true) }) { result ->
+        background("stage", { TitleScene(paths.gameDataFolder, false) }) { result ->
             val loaded = result.onFailure { Log.w(TAG, "The factory can't be drawn: $it") }.getOrNull()
             if (released) {
                 loaded?.release()
