@@ -48,34 +48,6 @@ from scratch. `NO_AUDIO_SHIM=1 ./game/build.sh` builds without the audio plugin.
 the SHA-256 of the Pocket Foundry 0.9.7 release APK, extracts its glibc runtime and drivers, retargets them to
 `dev.cortexcommand`, and builds the APK. A different app id can be passed via `CCCP_APP_ID` (exactly 17 characters).
 
-## GitHub Actions
-
-The `.github/workflows/apk.yml` workflow builds the APK on GitHub's runners:
-
-- pushing a new `v*` tag (for example `git tag v0.9.7-android && git push origin v0.9.7-android`) builds the APK and
-  creates a GitHub Release with `cccp-android-<tag>.apk` attached and generated notes;
-- pull requests and manual **Actions → Build APK → Run workflow** runs build the APK and upload it as the
-  `cccp-android-release` artifact in the run's **Artifacts** section, without publishing a release.
-
-The workflow installs JDK 17 and the required Android SDK packages, then runs `./build-apk.sh :app:assembleRelease`.
-The release APK is signed with the key from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` repository secrets; pull requests from forks are built unsigned because
-secrets are not available there. The game archive is still built locally with `./game/build.sh` and
-`./game/package-game.sh`; it is not part of the APK workflow.
-
-## Installing
-
-```sh
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb push cccp-android-game.tar.xz /sdcard/Download/
-```
-
-In the app: **Settings → Import game**, then pick the archive. Before importing again or uninstalling the app, back up
-`Userdata` with the **Files** button.
-
-After changes in `game/patches/`, run `./game/build.sh`, `./game/package-game.sh`, and import the game again. After
-changes in `app/`, only `./build-apk.sh` is needed.
-
 ## Controls
 
 | Button | Action |

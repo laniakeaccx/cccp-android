@@ -46,34 +46,6 @@ GNU patch, Python 3, JDK 17+, Android SDK (`ANDROID_HOME` или `sdk.dir` в `l
 SHA-256 релизный APK Pocket Foundry 0.9.7, забирает из него glibc-рантайм и драйверы, переводит их на `dev.cortexcommand`
 и собирает APK. Другой id приложения можно задать через `CCCP_APP_ID` (ровно 17 символов).
 
-## GitHub Actions
-
-Workflow `.github/workflows/apk.yml` собирает APK на серверах GitHub:
-
-- push нового тега `v*` (например, `git tag v0.9.7-android && git push origin v0.9.7-android`) собирает APK и создаёт
-  GitHub Release с прикреплённым `cccp-android-<tag>.apk` и автоматически сгенерированными заметками;
-- pull request и ручной запуск **Actions → Build APK → Run workflow** собирают APK и загружают его артефактом
-  `cccp-android-release` в раздел **Artifacts** запуска без публикации релиза.
-
-Workflow устанавливает JDK 17 и нужные пакеты Android SDK, затем запускает `./build-apk.sh :app:assembleRelease`.
-Release APK подписывается ключом из секретов репозитория `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS` и `ANDROID_KEY_PASSWORD`; pull request из форков собираются без подписи, так как секреты им
-недоступны. Архив игры по-прежнему собирается локально через `./game/build.sh` и `./game/package-game.sh` и в
-APK-workflow не входит.
-
-## Установка
-
-```sh
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb push cccp-android-game.tar.xz /sdcard/Download/
-```
-
-В приложении: **Settings → Import game**, выбрать архив. Перед повторным импортом или удалением приложения
-сохраните копию `Userdata` через кнопку **Files**.
-
-После изменений в `game/patches/` нужны `./game/build.sh`, `./game/package-game.sh` и новый импорт. После изменений в
-`app/` — только `./build-apk.sh`.
-
 ## Управление
 
 | Кнопка | Действие |
