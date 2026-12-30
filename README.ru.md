@@ -14,12 +14,11 @@ Pocket Foundry. Проверяется на Google Pixel 7 (Mali-G710).
 
 ## Скриншоты
 
-| | |
-| :---: | :---: |
-| ![Launcher](docs/screenshots/launcher.jpg) | ![launcher-menu](docs/screenshots/launcher-menu.jpg) |
+## Screenshots
 
 | | |
-| :---: | :---: |
+|---|---|
+| ![Launcher](docs/screenshots/launcher.jpg) | ![Launcher menu](docs/screenshots/launcher-menu.jpg) |
 | ![Loading](docs/screenshots/loading.jpg) | ![Gameplay](docs/screenshots/gameplay.jpg) |
 
 | Что | Как |
