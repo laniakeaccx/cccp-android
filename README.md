@@ -14,10 +14,12 @@ distributed under their own licenses.
 
 ## Screenshots
 
-| Launcher | Main menu |
-|---|---|
-| ![Launcher](docs/screenshots/launcher.jpg) | ![Main menu](docs/screenshots/main-menu.jpg) |
-| **Loading** | **Gameplay** |
+| | |
+| :---: | :---: |
+| ![Launcher](docs/screenshots/launcher.jpg) | ![launcher-menu](docs/screenshots/launcher-menu.jpg) |
+
+| | |
+| :---: | :---: |
 | ![Loading](docs/screenshots/loading.jpg) | ![Gameplay](docs/screenshots/gameplay.jpg) |
 
 ## Status
