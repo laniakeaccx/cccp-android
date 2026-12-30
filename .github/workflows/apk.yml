@@ -76,3 +76,30 @@ jobs:
           cp "$apk" "$RUNNER_TEMP/$name"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "Cortex Command for Android $tag" --generate-notes --verify-tag
           gh release upload "$tag" "$RUNNER_TEMP/$name" --clobber
+
+  # The game itself, built natively on an arm64 runner (no qemu). Runs for release tags and manual starts.
+  game:
+    needs: apk
+    if: github.event_name == 'workflow_dispatch' || (github.ref_type == 'tag' && startsWith(github.ref_name, 'v'))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build game
+        run: ./game/build.sh
+      - name: Package game
+        run: ./game/package-game.sh
+      - name: Upload game
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          path: cccp-android-game.tar.xz
+          archive: false
+          if-no-files-found: error
+      - name: Attach game to release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" cccp-android-game.tar.xz --clobber
