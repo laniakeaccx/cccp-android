@@ -14,8 +14,6 @@ distributed under their own licenses.
 
 ## Screenshots
 
-## Screenshots
-
 | | |
 |---|---|
 | ![Launcher](docs/screenshots/launcher.jpg) | ![Launcher menu](docs/screenshots/launcher-menu.jpg) |
