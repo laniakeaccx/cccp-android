@@ -33,6 +33,21 @@ class GameEndingTest {
         assertEquals(Stage.PLAYING, GameEnding.stage("  77.560 Sprites loaded\n  90.0 Factorio initialised"))
     }
 
+    @Test fun `how far CCCP got, by its own log`() {
+        assertEquals(Stage.STARTING, GameEnding.stage("Pocket Foundry gamepad plugged in\n"))
+        assertEquals(Stage.SPRITES, GameEnding.stage("Pocket Foundry: loading data\n"))
+        assertEquals(Stage.PLAYING, GameEnding.stage("Pocket Foundry: loading data\nPocket Foundry: game ready\n"))
+    }
+
+    @Test fun `CCCP's runtime error says why it stopped, and counts as a crash even after a kill`() {
+        val abort = "\r\u001B[1;31mRuntime Error in file \u001B[0;0m'\u001B[1;33mWindowMan.cpp\u001B[0;0m', line 245,\n" +
+                "in function 'InitializeOpenGL'\nbecause:\n\nFailed to create OpenGL context because:\nSQL error\n\n" +
+                "The last frame has been dumped to 'AbortScreen.png'.\n"
+        assertEquals("Cortex Command stopped: Failed to create OpenGL context because: SQL error",
+                     GameEnding.gameError(abort))
+        assertEquals(Failure.CRASHED, GameEnding.failure(deviceLost = false, signal = "SIGKILL", log = abort))
+    }
+
     @Test fun `a game quit before it was ready, after a long wait, may have been stuck`() {
         // #93: stuck at loading sprites 50% on an Adreno 618.
         assertEquals("Quit loading sprites, 95 s after the game started.", GameEnding.quitLoading(Stage.SPRITES, 95))
@@ -148,6 +163,16 @@ class GameEndingTest {
         assertEquals("Cortex Command stopped: Duplicate mod elevated-rails.", GameEnding.describe(verdict.ending, "Turnip"))
         val unknown = GameEnding.verdict("turnip", played(1), SpriteQuality.HIGH) { "" }
         assertEquals("Cortex Command stopped unexpectedly (1).", GameEnding.describe(unknown.ending, "Turnip"))
+    }
+
+    @Test fun `CCCP's runtime error names what stopped it instead of blaming the driver`() {
+        val verdict = GameEnding.verdict("turnip", played(139), SpriteQuality.HIGH) {
+            "Pocket Foundry: OpenGL initialised\nRuntime Error in file 'Game.cpp', line 10,\n" +
+                    "in function 'Update'\nbecause:\n\nSomething broke\n"
+        }
+        assertEquals(Outcome.FAILED, verdict.outcome)
+        assertEquals(Failure.CRASHED, verdict.ending.failure)
+        assertEquals("Cortex Command stopped: Something broke", GameEnding.describe(verdict.ending, "Turnip"))
     }
 
     @Test fun `a test program's ending isn't kept against the driver`() {

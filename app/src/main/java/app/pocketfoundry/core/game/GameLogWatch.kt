@@ -43,10 +43,10 @@ internal class GameLogWatch(private val startedAt: Long) {
         // A line can be written across two polls.
         val text = tail + new
         tail = text.takeLast(MARKER_LENGTH)
-        if (!crashed && GameEnding.CRASHED in text) crashedAt = now
+        if (!crashed && (GameEnding.CRASHED in text || GameEnding.CCCP_CRASHED in text)) crashedAt = now
         if (quittingAt == 0L && QUITTING in text) quittingAt = now
         if (watchingWindow(now)) {
-            if (WINDOW_OPENED in text) windowOpened = true
+            if (WINDOW_OPENED.any { it in text }) windowOpened = true
             else if (NO_WINDOW.any { it in text }) return Stop.NO_WINDOW
         }
         if (DEVICE_LOST in text) return Stop.LOST_GPU
@@ -101,13 +101,15 @@ internal class GameLogWatch(private val startedAt: Long) {
         const val WINDOW_TIMEOUT_MS = 60_000L
         const val CRASH_TRACE_MS = 20_000L
         const val QUIT_HANG_MS = 10_000L
-        const val WINDOW_OPENED = "Initialised OpenGL"
+        val WINDOW_OPENED = listOf("Initialised OpenGL", "Pocket Foundry: OpenGL initialised",
+                                   "Pocket Foundry: game ready", "Pocket Foundry frame rate:")
         const val DEVICE_LOST = "zink: DEVICE LOST!"
         const val CRASH_DIALOG = "Unexpected error occurred"
         const val QUITTING = "Quitting: "
         val NO_WINDOW = listOf("Failed to create an application window", "Failed to create OpenGL context",
-                               GameEnding.CRASHED)
-        val MARKER_LENGTH = (NO_WINDOW + listOf(WINDOW_OPENED, DEVICE_LOST, CRASH_DIALOG, QUITTING)).maxOf { it.length }
+                               "Failed to create window because", "Failed to load GL functions",
+                               GameEnding.CRASHED, GameEnding.CCCP_CRASHED)
+        val MARKER_LENGTH = (NO_WINDOW + WINDOW_OPENED + listOf(DEVICE_LOST, CRASH_DIALOG, QUITTING)).maxOf { it.length }
     }
 }
 

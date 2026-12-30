@@ -29,7 +29,7 @@ object GameEnding {
      */
     fun failure(deviceLost: Boolean, signal: String?, log: String): Failure? = when {
         deviceLost -> Failure.LOST_GPU
-        CRASHED in log -> Failure.CRASHED
+        CRASHED in log || CCCP_CRASHED in log -> Failure.CRASHED
         signal == "SIGKILL" -> Failure.OUT_OF_MEMORY
         signal != null && signal != "SIGTERM" -> Failure.CRASHED
         else -> null
@@ -37,8 +37,22 @@ object GameEnding {
 
     fun gameError(log: String): String? {
         if (HEADLESS in log) return GameImport.HEADLESS
+        runtimeError(log)?.let { return stopped(it) }
         val error = ERROR.findAll(log).lastOrNull()?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        return "Cortex Command stopped: ${if (error.length > ERROR_LENGTH) error.take(ERROR_LENGTH) + "…" else error}"
+        return stopped(error)
+    }
+
+    private fun stopped(error: String) =
+        "Cortex Command stopped: ${if (error.length > ERROR_LENGTH) error.take(ERROR_LENGTH) + "…" else error}"
+
+    private fun runtimeError(log: String): String? {
+        val clean = ANSI.replace(log, "").replace("\r", "")
+        val at = clean.lastIndexOf(CCCP_CRASHED).takeIf { it >= 0 } ?: return null
+        val because = clean.indexOf("because:", at).takeIf { it >= 0 } ?: return null
+        var description = clean.substring(because + "because:".length).trimStart()
+        val end = RUNTIME_FOOTERS.map { description.indexOf(it) }.filter { it >= 0 }.minOrNull()
+        if (end != null) description = description.substring(0, end)
+        return description.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ").takeIf { it.isNotEmpty() }
     }
 
     /**
@@ -89,7 +103,7 @@ object GameEnding {
             played.windowOpened -> Drivers.Outcome.RAN
             else -> null
         }
-        val gameError = if (read && failure == null) gameError(text) else null
+        val gameError = if (read && (failure == null || CCCP_CRASHED in text)) gameError(text) else null
         val ending = Ending(driver, exit.takeIf { failed }, noWindow, failure, stage, gameError = gameError,
                                     spritesLoweredTo = lowered)
         return Verdict(ending, outcome)
@@ -103,8 +117,9 @@ object GameEnding {
 
     fun describe(ending: Ending, driverName: String): String? {
         ending.closedBy?.let { return it }
+        if (ending.gameError != null) return ending.gameError
         val cause = cause(ending, driverName)
-            ?: return ending.gameError ?: ending.exit?.let { "Cortex Command stopped unexpectedly (${it.status})." }
+            ?: return ending.exit?.let { "Cortex Command stopped unexpectedly (${it.status})." }
         return ending.spritesLoweredTo?.let { spritesLowered(cause, it) } ?: cause
     }
 
@@ -141,9 +156,9 @@ object GameEnding {
         else "Quit ${stage.words}, $seconds s after the game started."
 
     fun stage(log: String): Stage = when {
-        INITIALISED in log -> Stage.PLAYING
+        INITIALISED in log || CCCP_READY in log -> Stage.PLAYING
         SPRITES_LOADED in log -> Stage.TEXTURES
-        SPRITE_LOADING.any { it in log } -> Stage.SPRITES
+        SPRITE_LOADING.any { it in log } || CCCP_LOADING in log -> Stage.SPRITES
         else -> Stage.STARTING
     }
 
@@ -151,10 +166,18 @@ object GameEnding {
     /** Then Factorio makes the atlases' mipmaps: where #76's PanVK lost the GPU. */
     private const val SPRITES_LOADED = "Sprites loaded"
     private val SPRITE_LOADING = listOf("Created an atlas bitmap", "Parallel sprite loader")
+    private const val CCCP_LOADING = "Pocket Foundry: loading data"
+    private const val CCCP_READY = "Pocket Foundry: game ready"
     internal const val CRASHED = "Factorio crashed"
+    internal const val CCCP_CRASHED = "Runtime Error in file"
     private const val HEADLESS = "This is a headless executable"
     /** The X server logs "X Error: ..." too. */
     private val ERROR = Regex("""(?m)^\s*(?:\d+\.\d+ )?Error(?: [\w.]+:\d+)?: (.+)$""")
+    private val ANSI = Regex("\\x1B\\[[0-9;?]*[ -/]*[@-~]")
+    private val RUNTIME_FOOTERS = listOf(
+        "The game has saved to", "The last frame has been dumped to",
+        "The console and callstack have been dumped to", "The console has been dumped to",
+    )
     private const val ERROR_LENGTH = 200
     private const val QUIT_LOADING_AFTER_S = 60L
     private const val LOG_HEAD = 2 shl 20

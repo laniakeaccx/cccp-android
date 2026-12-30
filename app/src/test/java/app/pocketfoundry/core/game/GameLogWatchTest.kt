@@ -30,6 +30,35 @@ class GameLogWatchTest {
         assertTrue(crashed.crashed)
     }
 
+    @Test fun `CCCP's OpenGL marker opens the window, and an older log's frame rate marker still does`() {
+        val watch = watch()
+        assertNull(watch.read("Pocket Foundry: OpenGL initialised\n", 1_000))
+        assertTrue(watch.windowOpened)
+        val ready = watch()
+        assertNull(ready.read("Pocket Foundry: game ready\n", 1_000))
+        assertTrue(ready.windowOpened)
+        val old = watch()
+        assertNull(old.read("Pocket Foundry frame rate: capped\n", 1_000))
+        assertTrue(old.windowOpened)
+    }
+
+    @Test fun `CCCP failing before its window didn't start`() {
+        for (line in listOf("Failed to create window because:", "Failed to load GL functions!",
+                            "Runtime Error in file 'WindowMan.cpp', line 245,")) {
+            assertEquals(Stop.NO_WINDOW, watch().read("$line\n", 2_000))
+        }
+    }
+
+    @Test fun `CCCP's runtime error stops the game once its crash dialog has had time`() {
+        val watch = watch()
+        watch.read("Pocket Foundry: OpenGL initialised\n", 1_000)
+        assertNull(watch.read("Runtime Error in file 'Game.cpp', line 10,\nin function 'Update'\nbecause:\n\nboom\n",
+                              100_000))
+        assertTrue(watch.crashed)
+        assertNull(watch.waited(120_000, quitting = false))
+        assertEquals(Stop.CRASHED, watch.waited(120_001, quitting = false))
+    }
+
     @Test fun `a marker written across two reads is still found`() {
         val watch = watch()
         assertNull(watch.read("   2.0 Failed to create an appli", 2_000))

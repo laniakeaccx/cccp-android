@@ -13,6 +13,7 @@ python3 /work/game/patches/android-input-mode.py /src
 python3 /work/game/patches/android-touch-menus.py /src
 python3 /work/game/patches/android-display-wait.py /src
 python3 /work/game/patches/android-default-resolution.py /src
+python3 /work/game/patches/android-game-log-markers.py /src
 
 # The build dir lives in the mounted checkout, so a rerun only rebuilds what changed. CLEAN=1 starts over.
 if [ "${CLEAN:-0}" = 1 ]; then rm -rf build; fi
