@@ -27,6 +27,7 @@ distributed under their own licenses.
 | Phone's OpenGL ES (MobileGlues) | **black screen** during gameplay with audio; cause unknown |
 | On-screen gamepad | dual sticks, fire on LT, pie menu on RT, 4-way d-pad |
 | Touch in game menus | buying, inventory, object selection: tap in gamepad mode (not yet tested on a phone) |
+| Other CPU architectures | not tested; the differences from Pocket Foundry are small, so they most likely work in theory |
 
 ## Building
 

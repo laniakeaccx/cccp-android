@@ -19,12 +19,15 @@ Pocket Foundry. Проверяется на Google Pixel 7 (Mali-G710).
 | ![Launcher](docs/screenshots/launcher.jpg) | ![Launcher menu](docs/screenshots/launcher-menu.jpg) |
 | ![Loading](docs/screenshots/loading.jpg) | ![Gameplay](docs/screenshots/gameplay.jpg) |
 
+## Статус
+
 | Что | Как |
 |---|---|
 | Phone's Vulkan | работает, используйте его |
 | Phone's OpenGL ES (MobileGlues) | **чёрный экран** при идущей игре и звуке, причина не найдена |
 | Экранный геймпад | два стика, огонь на LT, круговое меню на RT, крестовина на 4 направления |
 | Касания в меню игры | покупка, инвентарь, выбор объектов: тап в режиме геймпада (на телефоне ещё не проверено) |
+| Другие архитектуры процессоров | не тестировались; отличий от Pocket Foundry немного, поэтому скорее всего работают (в теории) |
 
 ## Сборка
 
